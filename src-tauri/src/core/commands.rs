@@ -1,0 +1,164 @@
+use crate::core::job::{JobError, JobProgressEvent, JobRequest};
+use crate::core::pool::{JobManager, PoolStats};
+use crate::engines::image::{
+    generate_icon_pack_sync, generate_srcset_pack_sync, generate_thumbnail_sync, IconPackRequest,
+    IconPackResult, SrcsetPackRequest, SrcsetPackResult, ThumbnailResult,
+};
+use serde::Serialize;
+use std::path::Path;
+use std::sync::Arc;
+use tauri::ipc::Channel;
+use tauri::State;
+
+/// Metadata returned for each file dropped or picked by the user (path-only IPC).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileProbe {
+    pub path: String,
+    pub file_name: String,
+    pub extension: String,
+    pub size_bytes: u64,
+    pub readable: bool,
+    pub error: Option<JobError>,
+}
+
+#[tauri::command]
+pub async fn inspect_files(paths: Vec<String>) -> Result<Vec<FileProbe>, JobError> {
+    let mut results = Vec::with_capacity(paths.len());
+
+    for path_str in paths {
+        let path = Path::new(&path_str);
+        let file_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(&path_str)
+            .to_string();
+        let extension = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+
+        match tokio::fs::metadata(path).await {
+            Ok(meta) if meta.is_file() => {
+                let size_bytes = meta.len();
+                if size_bytes == 0 {
+                    results.push(FileProbe {
+                        path: path_str.clone(),
+                        file_name,
+                        extension,
+                        size_bytes: 0,
+                        readable: false,
+                        error: Some(JobError::CorruptOrUnreadable {
+                            path: path_str,
+                            detail: "File is 0 bytes (empty or truncated)".into(),
+                        }),
+                    });
+                } else {
+                    // Verify read access by opening the handle without reading full content into memory.
+                    match tokio::fs::File::open(path).await {
+                        Ok(_) => results.push(FileProbe {
+                            path: path_str,
+                            file_name,
+                            extension,
+                            size_bytes,
+                            readable: true,
+                            error: None,
+                        }),
+                        Err(err) => results.push(FileProbe {
+                            path: path_str.clone(),
+                            file_name,
+                            extension,
+                            size_bytes,
+                            readable: false,
+                            error: Some(JobError::from_io(err, path_str)),
+                        }),
+                    }
+                }
+            }
+            Ok(_) => results.push(FileProbe {
+                path: path_str.clone(),
+                file_name,
+                extension,
+                size_bytes: 0,
+                readable: false,
+                error: Some(JobError::CorruptOrUnreadable {
+                    path: path_str,
+                    detail: "Directories cannot be queued directly as single files".into(),
+                }),
+            }),
+            Err(err) => results.push(FileProbe {
+                path: path_str.clone(),
+                file_name,
+                extension,
+                size_bytes: 0,
+                readable: false,
+                error: Some(JobError::from_io(err, path_str)),
+            }),
+        }
+    }
+
+    Ok(results)
+}
+
+#[tauri::command]
+pub async fn submit_job(
+    request: JobRequest,
+    on_event: Channel<JobProgressEvent>,
+    manager: State<'_, Arc<JobManager>>,
+) -> Result<String, JobError> {
+    manager.submit(request, on_event).await
+}
+
+#[tauri::command]
+pub async fn cancel_job(
+    job_id: String,
+    manager: State<'_, Arc<JobManager>>,
+) -> Result<bool, JobError> {
+    Ok(manager.cancel(&job_id).await)
+}
+
+#[tauri::command]
+pub async fn cancel_all_jobs(manager: State<'_, Arc<JobManager>>) -> Result<usize, JobError> {
+    Ok(manager.cancel_all().await)
+}
+
+#[tauri::command]
+pub async fn get_pool_stats(manager: State<'_, Arc<JobManager>>) -> Result<PoolStats, JobError> {
+    Ok(manager.stats().await)
+}
+
+#[tauri::command]
+pub async fn generate_thumbnail(
+    input_path: String,
+    max_size: Option<u32>,
+) -> Result<ThumbnailResult, JobError> {
+    let size = max_size.unwrap_or(256).clamp(32, 1024);
+    tokio::task::spawn_blocking(move || generate_thumbnail_sync(&input_path, size))
+        .await
+        .map_err(|err| JobError::EngineFailure {
+            detail: format!("Thumbnail worker panicked: {err}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn generate_srcset_pack(
+    request: SrcsetPackRequest,
+) -> Result<SrcsetPackResult, JobError> {
+    tokio::task::spawn_blocking(move || generate_srcset_pack_sync(&request))
+        .await
+        .map_err(|err| JobError::EngineFailure {
+            detail: format!("Srcset worker panicked: {err}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn generate_web_icon_pack(
+    request: IconPackRequest,
+) -> Result<IconPackResult, JobError> {
+    tokio::task::spawn_blocking(move || generate_icon_pack_sync(&request))
+        .await
+        .map_err(|err| JobError::EngineFailure {
+            detail: format!("Icon pack worker panicked: {err}"),
+        })?
+}

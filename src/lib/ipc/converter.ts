@@ -1,0 +1,151 @@
+import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
+import { open } from '@tauri-apps/plugin-dialog';
+import type {
+	FileProbe,
+	IconPackRequest,
+	IconPackResult,
+	JobError,
+	JobProgressEvent,
+	JobRequest,
+	PoolStats,
+	SrcsetPackRequest,
+	SrcsetPackResult,
+	ThumbnailResult
+} from '$lib/types/job';
+
+export function isDesktopRuntime(): boolean {
+	return isTauri();
+}
+
+export async function pickInputFiles(extensions: string[]): Promise<string[]> {
+	if (!isTauri()) {
+		return [];
+	}
+
+	const selected = await open({
+		multiple: true,
+		directory: false,
+		filters:
+			extensions.length > 0
+				? [
+						{
+							name: 'Supported Files',
+							extensions
+						}
+					]
+				: undefined
+	});
+
+	if (!selected) return [];
+	return Array.isArray(selected) ? selected : [selected];
+}
+
+export async function inspectFiles(paths: string[]): Promise<FileProbe[]> {
+	if (!isTauri()) {
+		return paths.map((path) => ({
+			path,
+			fileName: path.split(/[\\/]/).pop() ?? path,
+			extension: (path.split('.').pop() ?? '').toLowerCase(),
+			sizeBytes: 0,
+			readable: false,
+			error: {
+				code: 'engineFailure',
+				detail: 'Tauri desktop runtime is required to inspect local disk files.'
+			}
+		}));
+	}
+
+	return invoke<FileProbe[]>('inspect_files', { paths });
+}
+
+export async function submitJob(
+	request: JobRequest,
+	onEvent: (event: JobProgressEvent) => void
+): Promise<string> {
+	if (!isTauri()) {
+		const error: JobError = {
+			code: 'engineFailure',
+			detail: 'Tauri desktop runtime is required to execute local file conversions.'
+		};
+		onEvent({ event: 'failed', data: { jobId: request.jobId, error } });
+		throw error;
+	}
+
+	const channel = new Channel<JobProgressEvent>();
+	channel.onmessage = onEvent;
+
+	return invoke<string>('submit_job', {
+		request,
+		onEvent: channel
+	});
+}
+
+export async function cancelJob(jobId: string): Promise<boolean> {
+	if (!isTauri()) return false;
+	return invoke<boolean>('cancel_job', { jobId });
+}
+
+export async function cancelAllJobs(): Promise<number> {
+	if (!isTauri()) return 0;
+	return invoke<number>('cancel_all_jobs');
+}
+
+export async function getPoolStats(): Promise<PoolStats | null> {
+	if (!isTauri()) return null;
+	return invoke<PoolStats>('get_pool_stats');
+}
+
+export async function pickOutputDirectory(): Promise<string | null> {
+	if (!isTauri()) return null;
+	const selected = await open({
+		directory: true,
+		multiple: false
+	});
+	return typeof selected === 'string' ? selected : null;
+}
+
+export async function generateThumbnail(
+	inputPath: string,
+	maxSize = 160
+): Promise<ThumbnailResult | null> {
+	if (!isTauri()) return null;
+	return invoke<ThumbnailResult>('generate_thumbnail', { inputPath, maxSize });
+}
+
+export async function generateSrcsetPack(
+	request: SrcsetPackRequest
+): Promise<SrcsetPackResult> {
+	if (!isTauri()) {
+		throw {
+			code: 'engineFailure',
+			detail: 'Tauri desktop runtime is required to generate responsive srcset packs.'
+		} satisfies JobError;
+	}
+	return invoke<SrcsetPackResult>('generate_srcset_pack', { request });
+}
+
+export async function generateWebIconPack(request: IconPackRequest): Promise<IconPackResult> {
+	if (!isTauri()) {
+		throw {
+			code: 'engineFailure',
+			detail: 'Tauri desktop runtime is required to generate web icon packs.'
+		} satisfies JobError;
+	}
+	return invoke<IconPackResult>('generate_web_icon_pack', { request });
+}
+
+export function deriveOutputPath(
+	inputPath: string,
+	targetFormat: string,
+	suffix = '_lancea'
+): string {
+	const sep = inputPath.includes('\\') ? '\\' : '/';
+	const lastSep = Math.max(inputPath.lastIndexOf('/'), inputPath.lastIndexOf('\\'));
+	const dir = lastSep >= 0 ? inputPath.slice(0, lastSep) : '';
+	const fileName = lastSep >= 0 ? inputPath.slice(lastSep + 1) : inputPath;
+	const dotIdx = fileName.lastIndexOf('.');
+	const stem = dotIdx > 0 ? fileName.slice(0, dotIdx) : fileName;
+	const cleanExt = targetFormat.replace(/^\./, '').toLowerCase();
+	const outName = `${stem}${suffix}.${cleanExt}`;
+	return dir ? `${dir}${sep}${outName}` : outName;
+}

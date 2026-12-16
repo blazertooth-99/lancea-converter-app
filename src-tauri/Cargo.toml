@@ -1,0 +1,36 @@
+[package]
+name = "lancea-converter-app"
+version = "0.1.0"
+description = "Lancea Converter - Local-first desktop batch media & document converter"
+authors = ["Lancea"]
+edition = "2021"
+
+[lib]
+name = "lancea_converter_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-store = "2"
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+async-trait = "0.1"
+thiserror = "2"
+uuid = { version = "1", features = ["v4"] }
+
+# Task 2: Web Image & Vector Engines
+# libvips delegates HEIC (libheif), JXL (libjxl), AVIF (libheif/aom), WebP (libwebp), TIFF, etc.
+libvips = "1.7"
+oxipng = "9"
+imagequant = "4"
+png = "0.17"
+mozjpeg = "0.10"
+vtracer = "0.6"
+resvg = "0.44"
+base64 = "0.22"

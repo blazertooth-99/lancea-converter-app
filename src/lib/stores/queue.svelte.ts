@@ -1,0 +1,470 @@
+import { PHOTO_FEATURE, type FeatureDomainConfig } from '$lib/features/photo';
+import { WEB_FEATURE } from '$lib/features/web';
+import { DOC_FEATURE } from '$lib/features/doc';
+import { AI_FEATURE } from '$lib/features/ai';
+import {
+	cancelAllJobs,
+	cancelJob,
+	deriveOutputPath,
+	generateThumbnail,
+	getPoolStats,
+	inspectFiles,
+	isDesktopRuntime,
+	pickInputFiles,
+	submitJob
+} from '$lib/ipc/converter';
+import {
+	getCachedThumbnail,
+	listJobHistory,
+	putCachedThumbnail,
+	recordJobHistory
+} from '$lib/storage/indexeddb';
+import {
+	DEFAULT_PREFERENCES,
+	loadPreferences,
+	savePreferences
+} from '$lib/storage/preferences';
+import {
+	formatJobError,
+	type AppPreferences,
+	type BatchQueueItem,
+	type CategoryId,
+	type CompressionMode,
+	type JobHistoryRecord,
+	type JobProgressEvent,
+	type PoolStats,
+	type WebEngineOptions,
+	type WorkerPoolKind
+} from '$lib/types/job';
+
+export const CATEGORY_MAP: Record<CategoryId, FeatureDomainConfig> = {
+	photo: PHOTO_FEATURE,
+	web: WEB_FEATURE,
+	doc: DOC_FEATURE,
+	ai: AI_FEATURE
+};
+
+export const PRIMARY_CATEGORIES: CategoryId[] = ['photo', 'web', 'doc'];
+
+function createJobId(): string {
+	if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+		return crypto.randomUUID();
+	}
+	return `job-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+class BatchQueueStore {
+	items = $state<BatchQueueItem[]>([]);
+	history = $state<JobHistoryRecord[]>([]);
+	preferences = $state<AppPreferences>(structuredClone(DEFAULT_PREFERENCES));
+	poolStats = $state<PoolStats | null>(null);
+	isDesktop = $state<boolean>(isDesktopRuntime());
+	isHydrated = $state<boolean>(false);
+	lastNotice = $state<string | null>(null);
+	webOptions = $state<WebEngineOptions>({
+		reversibleJxl: false,
+		losslessWebp: false,
+		png8: false,
+		svgScale: 2
+	});
+
+	activeCategory = $derived<CategoryId>(this.preferences.activeCategory);
+	activeFeature = $derived<FeatureDomainConfig>(CATEGORY_MAP[this.activeCategory]);
+	activeTargetFormat = $derived<string>(
+		this.preferences.targetFormatByCategory[this.activeCategory] ??
+			this.activeFeature.defaultTargetFormat
+	);
+
+	queuedCount = $derived(this.items.filter((i) => i.status === 'queued').length);
+	runningCount = $derived(this.items.filter((i) => i.status === 'running').length);
+	completedCount = $derived(this.items.filter((i) => i.status === 'completed').length);
+	failedCount = $derived(this.items.filter((i) => i.status === 'failed').length);
+	cancelledCount = $derived(this.items.filter((i) => i.status === 'cancelled').length);
+
+	savings = $derived.by(() => {
+		const completed = this.items.filter((i) => i.status === 'completed');
+		const totalInputBytes = completed.reduce((acc, item) => acc + item.inputBytes, 0);
+		const totalOutputBytes = completed.reduce(
+			(acc, item) => acc + (item.outputBytes ?? item.inputBytes),
+			0
+		);
+		const totalSavedBytes = totalInputBytes - totalOutputBytes;
+		const savedMb = totalSavedBytes / (1024 * 1024);
+		const savedPercent = totalInputBytes > 0 ? (totalSavedBytes / totalInputBytes) * 100 : 0;
+
+		return {
+			totalInputBytes,
+			totalOutputBytes,
+			totalSavedBytes,
+			savedMb,
+			savedPercent,
+			completedCount: completed.length
+		};
+	});
+
+	async init(): Promise<void> {
+		this.isDesktop = isDesktopRuntime();
+		const [prefs, history, stats] = await Promise.all([
+			loadPreferences(),
+			listJobHistory(30).catch(() => []),
+			getPoolStats().catch(() => null)
+		]);
+		this.preferences = prefs;
+		this.history = history;
+		this.poolStats = stats;
+		this.isHydrated = true;
+	}
+
+	async refreshPoolStats(): Promise<void> {
+		this.poolStats = await getPoolStats().catch(() => null);
+	}
+
+	async setCategory(category: CategoryId): Promise<void> {
+		if (this.preferences.activeCategory === category) return;
+		this.preferences = {
+			...this.preferences,
+			activeCategory: category
+		};
+		await savePreferences(this.preferences);
+	}
+
+	async setTargetFormat(format: string): Promise<void> {
+		this.preferences = {
+			...this.preferences,
+			targetFormatByCategory: {
+				...this.preferences.targetFormatByCategory,
+				[this.activeCategory]: format
+			}
+		};
+		await savePreferences(this.preferences);
+	}
+
+	async setCompressionMode(mode: CompressionMode): Promise<void> {
+		this.preferences = {
+			...this.preferences,
+			defaultCompressionMode: mode
+		};
+		await savePreferences(this.preferences);
+	}
+
+	setWebOptions(next: WebEngineOptions): void {
+		this.webOptions = next;
+	}
+
+	async applyPreset(presetId: string): Promise<void> {
+		const preset = this.preferences.presets.find((p) => p.id === presetId);
+		if (!preset) return;
+		this.preferences = {
+			...this.preferences,
+			activeCategory: preset.category,
+			outputSuffix: preset.outputSuffix,
+			defaultCompressionMode: structuredClone(preset.compressionMode),
+			targetFormatByCategory: {
+				...this.preferences.targetFormatByCategory,
+				[preset.category]: preset.targetFormat
+			}
+		};
+		await savePreferences(this.preferences);
+		this.lastNotice = `Preset aktif: ${preset.name}`;
+	}
+
+	async pickAndEnqueueFiles(): Promise<void> {
+		if (!this.isDesktop) {
+			this.lastNotice =
+				'Mode browser preview: jalankan melalui `npm run tauri dev` untuk akses disk lokal & konversi nyata.';
+			return;
+		}
+
+		const paths = await pickInputFiles(this.activeFeature.acceptedExtensions);
+		if (paths.length > 0) {
+			await this.enqueuePaths(paths);
+		}
+	}
+
+	async enqueuePaths(paths: string[]): Promise<void> {
+		const uniquePaths = Array.from(new Set(paths.map((p) => p.trim()).filter(Boolean)));
+		if (uniquePaths.length === 0) return;
+
+		const probes = await inspectFiles(uniquePaths);
+		const category = this.activeCategory;
+		const targetFormat = this.activeTargetFormat;
+		const compressionMode = structuredClone(this.preferences.defaultCompressionMode);
+		const pool: WorkerPoolKind = this.activeFeature.pool === 'gpu_ai' ? 'gpuAi' : 'cpu';
+
+		const newItems: BatchQueueItem[] = probes.map((probe) => {
+			const hasError = !probe.readable || probe.error !== null;
+			return {
+				jobId: createJobId(),
+				fileName: probe.fileName,
+				inputPath: probe.path,
+				outputPath: deriveOutputPath(probe.path, targetFormat, this.preferences.outputSuffix),
+				extension: probe.extension,
+				category,
+				targetFormat,
+				compressionMode,
+				pool,
+				inputBytes: probe.sizeBytes,
+				outputBytes: null,
+				savedBytes: 0,
+				savedPercent: 0,
+				progress: 0,
+				stage: hasError ? 'File error' : 'Siap diproses',
+				status: hasError ? 'failed' : 'queued',
+				error: probe.error,
+				durationMs: null,
+				addedAt: Date.now()
+			};
+		});
+
+		this.items = [...newItems, ...this.items];
+		this.lastNotice = null;
+
+		// Hydrate thumbnails asynchronously via IndexedDB cache -> libvips shrink-on-load.
+		for (const item of newItems) {
+			if (item.status === 'queued' && (item.category === 'web' || item.category === 'photo')) {
+				void this.hydrateThumbnail(item.jobId, item.inputPath, item.inputBytes);
+			}
+		}
+	}
+
+	private async hydrateThumbnail(
+		jobId: string,
+		inputPath: string,
+		inputBytes: number
+	): Promise<void> {
+		const cacheKey = `${inputPath}:${inputBytes}`;
+		try {
+			const cached = await getCachedThumbnail(cacheKey).catch(() => null);
+			if (cached) {
+				this.updateItem(jobId, { thumbnailUrl: cached.dataUrl });
+				return;
+			}
+
+			if (!this.isDesktop) return;
+			const generated = await generateThumbnail(inputPath, 160).catch(() => null);
+			if (!generated) return;
+
+			this.updateItem(jobId, { thumbnailUrl: generated.dataUrl });
+			void putCachedThumbnail({
+				cacheKey,
+				inputPath,
+				dataUrl: generated.dataUrl,
+				width: generated.width,
+				height: generated.height,
+				updatedAt: Date.now()
+			}).catch(() => {});
+		} catch {
+			// Thumbnail preview is best-effort and must never block conversion.
+		}
+	}
+
+	async startAllQueued(): Promise<void> {
+		const queued = this.items.filter((i) => i.status === 'queued');
+		if (queued.length === 0) return;
+
+		await Promise.all(queued.map((item) => this.dispatchJob(item.jobId)));
+		await this.refreshPoolStats();
+	}
+
+	async retryItem(jobId: string): Promise<void> {
+		const item = this.items.find((i) => i.jobId === jobId);
+		if (!item) return;
+
+		this.updateItem(jobId, {
+			status: 'queued',
+			progress: 0,
+			stage: 'Antri ulang',
+			error: null,
+			outputBytes: null,
+			savedBytes: 0,
+			savedPercent: 0,
+			durationMs: null
+		});
+
+		await this.dispatchJob(jobId);
+	}
+
+	private async dispatchJob(jobId: string): Promise<void> {
+		const item = this.items.find((i) => i.jobId === jobId);
+		if (!item) return;
+
+		try {
+			await submitJob(
+				{
+					jobId: item.jobId,
+					inputPath: item.inputPath,
+					outputPath: item.outputPath,
+					category: item.category,
+					targetFormat: item.targetFormat,
+					compressionMode: item.compressionMode,
+					pool: item.pool,
+					options:
+						item.category === 'web' || item.category === 'photo'
+							? { ...this.webOptions }
+							: undefined
+				},
+				(event) => this.handleProgressEvent(event)
+			);
+		} catch (err) {
+			const jobError =
+				err && typeof err === 'object' && 'code' in err
+					? (err as NonNullable<BatchQueueItem['error']>)
+					: {
+							code: 'engineFailure' as const,
+							detail: err instanceof Error ? err.message : String(err)
+						};
+			this.updateItem(jobId, {
+				status: 'failed',
+				stage: 'Gagal',
+				error: jobError
+			});
+		}
+	}
+
+	private handleProgressEvent(event: JobProgressEvent): void {
+		switch (event.event) {
+			case 'queued':
+				this.updateItem(event.data.jobId, {
+					status: 'queued',
+					inputBytes: event.data.inputBytes,
+					stage: 'Menunggu slot worker'
+				});
+				break;
+
+			case 'started':
+				this.updateItem(event.data.jobId, {
+					status: 'running',
+					pool: event.data.pool,
+					inputBytes: event.data.inputBytes,
+					progress: 1,
+					stage: event.data.pool === 'gpuAi' ? 'GPU/AI Worker aktif' : 'CPU Worker aktif'
+				});
+				void this.refreshPoolStats();
+				break;
+
+			case 'progress':
+				this.updateItem(event.data.jobId, {
+					status: 'running',
+					progress: Math.max(0, Math.min(100, event.data.percent)),
+					stage: event.data.stage
+				});
+				break;
+
+			case 'completed': {
+				const res = event.data;
+				const isAlreadyOptimal = Boolean(res.alreadyOptimal);
+				this.updateItem(res.jobId, {
+					status: 'completed',
+					progress: 100,
+					stage: isAlreadyOptimal ? 'Sudah Optimal' : 'Selesai',
+					alreadyOptimal: isAlreadyOptimal,
+					inputBytes: res.inputBytes,
+					outputBytes: res.outputBytes,
+					savedBytes: res.savedBytes,
+					savedPercent: res.savedPercent,
+					durationMs: res.durationMs,
+					error: null
+				});
+				this.persistHistory(res.jobId, 'completed');
+				void this.refreshPoolStats();
+				break;
+			}
+
+			case 'cancelled':
+				this.updateItem(event.data.jobId, {
+					status: 'cancelled',
+					stage: 'Dibatalkan',
+					error: { code: 'cancelled' }
+				});
+				this.persistHistory(event.data.jobId, 'cancelled', 'Dibatalkan oleh pengguna');
+				void this.refreshPoolStats();
+				break;
+
+			case 'failed':
+				this.updateItem(event.data.jobId, {
+					status: 'failed',
+					stage: 'Gagal',
+					error: event.data.error
+				});
+				this.persistHistory(event.data.jobId, 'failed', formatJobError(event.data.error));
+				void this.refreshPoolStats();
+				break;
+		}
+	}
+
+	private persistHistory(
+		jobId: string,
+		status: 'completed' | 'failed' | 'cancelled',
+		errorSummary?: string
+	): void {
+		const item = this.items.find((i) => i.jobId === jobId);
+		if (!item) return;
+
+		const record: JobHistoryRecord = {
+			jobId: item.jobId,
+			fileName: item.fileName,
+			inputPath: item.inputPath,
+			outputPath: item.outputPath,
+			category: item.category,
+			targetFormat: item.targetFormat,
+			inputBytes: item.inputBytes,
+			outputBytes: item.outputBytes ?? 0,
+			savedBytes: item.savedBytes,
+			savedPercent: item.savedPercent,
+			durationMs: item.durationMs ?? 0,
+			status,
+			errorSummary,
+			completedAt: Date.now()
+		};
+
+		this.history = [record, ...this.history.filter((h) => h.jobId !== jobId)].slice(0, 30);
+		void recordJobHistory(record).catch((err) =>
+			console.error('[indexeddb] Failed to record history:', err)
+		);
+	}
+
+	async cancelItem(jobId: string): Promise<void> {
+		const item = this.items.find((i) => i.jobId === jobId);
+		if (!item) return;
+
+		if (item.status === 'queued' || item.status === 'running') {
+			const cancelledInBackend = await cancelJob(jobId).catch(() => false);
+			if (!cancelledInBackend) {
+				this.updateItem(jobId, {
+					status: 'cancelled',
+					stage: 'Dibatalkan',
+					error: { code: 'cancelled' }
+				});
+			}
+		}
+	}
+
+	async cancelAll(): Promise<void> {
+		await cancelAllJobs().catch(() => 0);
+		this.items = this.items.map((item) =>
+			item.status === 'queued' || item.status === 'running'
+				? {
+						...item,
+						status: 'cancelled',
+						stage: 'Dibatalkan',
+						error: { code: 'cancelled' }
+					}
+				: item
+		);
+		await this.refreshPoolStats();
+	}
+
+	removeItem(jobId: string): void {
+		this.items = this.items.filter((i) => i.jobId !== jobId);
+	}
+
+	clearFinished(): void {
+		this.items = this.items.filter((i) => i.status === 'queued' || i.status === 'running');
+	}
+
+	private updateItem(jobId: string, patch: Partial<BatchQueueItem>): void {
+		this.items = this.items.map((item) => (item.jobId === jobId ? { ...item, ...patch } : item));
+	}
+}
+
+export const queueStore = new BatchQueueStore();
