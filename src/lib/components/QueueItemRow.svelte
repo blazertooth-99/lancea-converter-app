@@ -11,7 +11,7 @@
 		ArrowRight,
 		Columns2
 	} from 'lucide-svelte';
-	import { formatBytes, formatJobError, type BatchQueueItem } from '$lib/types/job';
+	import { formatBytes, formatEta, formatJobError, type BatchQueueItem } from '$lib/types/job';
 
 	interface Props {
 		item: BatchQueueItem;
@@ -115,6 +115,16 @@
 						</span>
 					{/if}
 					<span class="truncate text-zinc-400">{item.stage}</span>
+					{#if item.status === 'running' && item.fps}
+						<span class="font-mono text-emerald-400 tabular-nums">
+							{item.fps.toFixed(1)} fps
+						</span>
+					{/if}
+					{#if item.status === 'running' && item.etaSecs !== undefined && item.etaSecs !== null}
+						<span class="font-mono text-zinc-300 tabular-nums">
+							ETA {formatEta(item.etaSecs)}
+						</span>
+					{/if}
 				</div>
 			</div>
 		</div>
@@ -137,7 +147,7 @@
 					Batal
 				</button>
 			{:else}
-				{#if item.status === 'completed' && onCompare && item.category !== 'doc'}
+				{#if item.status === 'completed' && onCompare && item.category !== 'doc' && item.category !== 'video'}
 					<button
 						type="button"
 						onclick={() => onCompare(item)}

@@ -4,6 +4,16 @@ All notable changes to **Lancea Converter** will be documented in this file.
 
 ## [Unreleased]
 
+### Added — Task 4 (Video & Audio Engine with GPU HWAccel Auto-Fallback)
+- Added `.agent/skills/skill-ffmpeg-gpu.md` documenting sidecar `externalBin`, HWAccel probing, mandatory `-hwaccel_output_format` for GPU filters, CRF 0 & H.264 10-bit prohibitions, and LGPL compliance.
+- Configured `bundle.externalBin: ["binaries/ffmpeg"]` in `src-tauri/tauri.conf.json`, added `src-tauri/binaries/.gitkeep`, and updated `.gitignore` so raw FFmpeg binaries are never staged.
+- Implemented `src-tauri/src/engines/video.rs` (`VideoAudioEngine`):
+  - Sidecar target-triple resolution + optional custom external FFmpeg binary & system `PATH` fallback, with startup GPU HWAccel probing (`NVENC -> QSV -> AMF -> VideoToolbox -> VAAPI -> CPU`).
+  - Full video/audio/animation/frame support: inputs `.mp4`, `.mkv`, `.mov` (incl. ProRes), `.avi`, `.mts`, `.m2ts`, `.webm`, `.flv`; outputs `.mp4` (H.264/H.265/AV1), `.mkv`, `.mov`, `.webm` (VP9/AV1), `.gif`, animated `.webp`, audio extraction `.mp3`/`.aac`/`.wav`/`.flac`/`.opus`, and frame extraction `.jpg`/`.webp`.
+  - 3 compression modes: Remux (`-c:v copy` + metadata strip + optional audio compression), Visually Lossless (H.264 CRF 17–18 / HEVC equivalent, mandatory `-hwaccel_output_format` for GPU filters, forbids CRF 0 & routes 10-bit H.264 to HEVC Main 10), and Target Web Size (automated two-pass bitrate encoding by target MB).
+  - Real-time FFmpeg `stderr` progress parser streaming percent, `fps`, and `ETA` over `tauri::ipc::Channel` (`JobProgressEvent::VideoProgress`) with immediate `kill()` + `wait()` child reaping on cancel (zero zombie processes) and unit tests.
+- Added `src/lib/features/video/VideoToolsPanel.svelte`, Video & Audio category workspace, live FPS/ETA indicators in `QueueItemRow.svelte`, and MB target-size controls.
+
 ### Added — Task 3 (Photography RAW Engine, Metadata Privacy & Before/After Preview)
 - Added `.agent/skills/skill-raw-metadata.md`.
 - Implemented `src-tauri/src/engines/raw.rs` (`RawPhotoEngine`) using `rawler` for cross-brand RAW formats (`.arw`, `.cr2`, `.cr3`, `.nef`, `.raf`, `.dng`, `.orf`, `.rw2`, `.pef`, `.iiq`), white balance calibration, ICC color spaces (`sRGB`, `Display P3`, `AdobeRGB`), 8/16-bit TIFF and web outputs, plus instant `unpack_thumb` preview extraction without full demosaicing.

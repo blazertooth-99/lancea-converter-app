@@ -24,6 +24,22 @@ export const DEFAULT_PRESETS: ConversionPreset[] = [
 		outputSuffix: '_web'
 	},
 	{
+		id: 'video-visually-lossless-mp4',
+		name: 'Video Visually Lossless (MP4 CRF 18)',
+		category: 'video',
+		targetFormat: 'mp4',
+		compressionMode: { mode: 'visuallyLossless', quality: 84 },
+		outputSuffix: '_h264'
+	},
+	{
+		id: 'video-web-25mb',
+		name: 'Video Target Web (< 25 MB 2-Pass)',
+		category: 'video',
+		targetFormat: 'mp4',
+		compressionMode: { mode: 'targetSize', targetBytes: 25 * 1024 * 1024 },
+		outputSuffix: '_25mb'
+	},
+	{
 		id: 'doc-compact-pdf',
 		name: 'Document Compact (< 2 MB)',
 		category: 'doc',
@@ -48,6 +64,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
 	targetFormatByCategory: {
 		photo: 'avif',
 		web: 'webp',
+		video: 'mp4',
 		doc: 'pdf',
 		ai: 'png'
 	},

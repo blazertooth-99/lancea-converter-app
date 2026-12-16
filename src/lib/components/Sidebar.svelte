@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Camera, Globe, FileText, Sparkles, Cpu, Layers } from 'lucide-svelte';
+	import { Camera, Globe, Film, FileText, Sparkles, Cpu, Layers } from 'lucide-svelte';
 	import type { CategoryId, PoolStats } from '$lib/types/job';
 
 	interface Props {
@@ -19,8 +19,9 @@
 		icon: typeof Camera;
 	}> = [
 		{ id: 'photo', label: 'Fotografi', hint: 'RAW, HEIC, AVIF', shortcut: '1', icon: Camera },
-		{ id: 'web', label: 'Web', hint: 'WebP, SVG, Video', shortcut: '2', icon: Globe },
-		{ id: 'doc', label: 'Dokumen', hint: 'PDF, MD, HTML', shortcut: '3', icon: FileText }
+		{ id: 'web', label: 'Web', hint: 'WebP, AVIF, SVG', shortcut: '2', icon: Globe },
+		{ id: 'video', label: 'Video & Audio', hint: 'MP4, MKV, MP3, GIF', shortcut: '3', icon: Film },
+		{ id: 'doc', label: 'Dokumen', hint: 'PDF, MD, HTML', shortcut: '4', icon: FileText }
 	];
 </script>
 
@@ -105,7 +106,7 @@
 				<kbd
 					class="rounded border border-zinc-800 bg-zinc-900/80 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500"
 				>
-					4
+					5
 				</kbd>
 			</button>
 		</div>

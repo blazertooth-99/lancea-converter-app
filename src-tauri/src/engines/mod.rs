@@ -3,6 +3,7 @@ pub mod metadata;
 pub mod passthrough;
 pub mod raw;
 pub mod vector;
+pub mod video;
 
 use crate::core::job::ConverterEngine;
 use std::sync::Arc;
@@ -11,6 +12,7 @@ use std::sync::Arc;
 /// Specific domain engines are matched first before falling back to the streaming baseline.
 pub fn default_engines() -> Vec<Arc<dyn ConverterEngine>> {
     vec![
+        Arc::new(video::VideoAudioEngine),
         Arc::new(raw::RawPhotoEngine),
         Arc::new(vector::VectorEngine),
         Arc::new(image::WebImageEngine),

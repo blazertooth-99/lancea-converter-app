@@ -188,6 +188,17 @@ pub enum JobProgressEvent {
         percent: f32,
         stage: String,
     },
+    VideoProgress {
+        #[serde(rename = "jobId")]
+        job_id: String,
+        /// 0.0..=100.0
+        percent: f32,
+        stage: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fps: Option<f32>,
+        #[serde(rename = "etaSecs", default, skip_serializing_if = "Option::is_none")]
+        eta_secs: Option<u64>,
+    },
     Completed(JobResult),
     Cancelled {
         #[serde(rename = "jobId")]

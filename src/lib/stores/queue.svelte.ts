@@ -1,5 +1,6 @@
 import { PHOTO_FEATURE, RAW_EXTENSIONS, type FeatureDomainConfig } from '$lib/features/photo';
 import { WEB_FEATURE } from '$lib/features/web';
+import { VIDEO_FEATURE } from '$lib/features/video';
 import { DOC_FEATURE } from '$lib/features/doc';
 import { AI_FEATURE } from '$lib/features/ai';
 import {
@@ -12,6 +13,7 @@ import {
 	inspectFiles,
 	isDesktopRuntime,
 	pickInputFiles,
+	probeVideoHardware,
 	submitJob
 } from '$lib/ipc/converter';
 import {
@@ -35,6 +37,8 @@ import {
 	type JobProgressEvent,
 	type PhotoRawOptions,
 	type PoolStats,
+	type VideoEngineOptions,
+	type VideoHardwareReport,
 	type WebEngineOptions,
 	type WorkerPoolKind
 } from '$lib/types/job';
@@ -42,11 +46,12 @@ import {
 export const CATEGORY_MAP: Record<CategoryId, FeatureDomainConfig> = {
 	photo: PHOTO_FEATURE,
 	web: WEB_FEATURE,
+	video: VIDEO_FEATURE,
 	doc: DOC_FEATURE,
 	ai: AI_FEATURE
 };
 
-export const PRIMARY_CATEGORIES: CategoryId[] = ['photo', 'web', 'doc'];
+export const PRIMARY_CATEGORIES: CategoryId[] = ['photo', 'web', 'video', 'doc'];
 
 function createJobId(): string {
 	if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -74,6 +79,20 @@ class BatchQueueStore {
 		iccProfile: 'srgb',
 		bitDepth16: false
 	});
+	videoOptions = $state<VideoEngineOptions>({
+		codec: 'h264',
+		bitDepth10: false,
+		crf: null,
+		compressAudioOnRemux: false,
+		stripMetadata: true,
+		scaleHeight: null,
+		useGpuFilters: false,
+		extractFrame: false,
+		frameTimestampSecs: 1,
+		customFfmpegPath: '',
+		forceCpu: false
+	});
+	videoHardware = $state<VideoHardwareReport | null>(null);
 
 	activeCategory = $derived<CategoryId>(this.preferences.activeCategory);
 	activeFeature = $derived<FeatureDomainConfig>(CATEGORY_MAP[this.activeCategory]);
@@ -120,6 +139,14 @@ class BatchQueueStore {
 		this.history = history;
 		this.poolStats = stats;
 		this.isHydrated = true;
+		void this.refreshVideoHardware(false);
+	}
+
+	async refreshVideoHardware(forceRefresh = false): Promise<void> {
+		this.videoHardware = await probeVideoHardware(
+			this.videoOptions.customFfmpegPath || null,
+			forceRefresh
+		).catch(() => null);
 	}
 
 	async refreshPoolStats(): Promise<void> {
@@ -160,6 +187,14 @@ class BatchQueueStore {
 
 	setPhotoOptions(next: PhotoRawOptions): void {
 		this.photoOptions = next;
+	}
+
+	setVideoOptions(next: VideoEngineOptions): void {
+		const pathChanged = next.customFfmpegPath !== this.videoOptions.customFfmpegPath;
+		this.videoOptions = next;
+		if (pathChanged) {
+			void this.refreshVideoHardware(true);
+		}
 	}
 
 	async applyPreset(presetId: string): Promise<void> {
@@ -322,7 +357,12 @@ class BatchQueueStore {
 							? { ...this.photoOptions, ...this.webOptions }
 							: item.category === 'web'
 								? { ...this.webOptions }
-								: undefined
+								: item.category === 'video'
+									? {
+											...this.videoOptions,
+											customFfmpegPath: this.videoOptions.customFfmpegPath || null
+										}
+									: undefined
 				},
 				(event) => this.handleProgressEvent(event)
 			);
@@ -368,6 +408,16 @@ class BatchQueueStore {
 					status: 'running',
 					progress: Math.max(0, Math.min(100, event.data.percent)),
 					stage: event.data.stage
+				});
+				break;
+
+			case 'videoProgress':
+				this.updateItem(event.data.jobId, {
+					status: 'running',
+					progress: Math.max(0, Math.min(100, event.data.percent)),
+					stage: event.data.stage,
+					fps: event.data.fps ?? null,
+					etaSecs: event.data.etaSecs ?? null
 				});
 				break;
 

@@ -1,0 +1,6 @@
+# Place LGPL FFmpeg sidecar binaries here using Tauri target-triple naming:
+#   ffmpeg-x86_64-pc-windows-msvc.exe
+#   ffmpeg-aarch64-apple-darwin
+#   ffmpeg-x86_64-apple-darwin
+#   ffmpeg-x86_64-unknown-linux-gnu
+# Binaries in this folder are ignored by .gitignore to keep the repository clean and LGPL-compliant.

@@ -33,7 +33,24 @@
   - Tauri custom async URI protocol (`lancea-preview://`) for zero-IPC-bottleneck local image streaming
   - Reusable GSAP-animated `BeforeAfterSlider.svelte` for Photography, Web, and AI
 
-## Registered Crates (Task 1 – Task 3)
+- [x] **Task 4 — Video & Audio Engine with GPU HWAccel Auto-Fallback**
+  - `.agent/skills/skill-ffmpeg-gpu.md`
+  - Tauri `externalBin` sidecar configuration (`binaries/ffmpeg` with target-triple suffix, ignored in `.gitignore`) + optional external FFmpeg binary & system `PATH` detection with LGPL compliance check
+  - Startup hardware acceleration probing with strict auto-fallback chain: `NVENC -> QSV -> AMF -> VideoToolbox -> VAAPI -> CPU`
+  - Complete video/audio/animation/frame conversion:
+    - Video inputs: `.mp4`, `.mkv`, `.mov` (incl. ProRes), `.avi`, `.mts`, `.m2ts`, `.webm`, `.flv`
+    - Video/animation outputs: `.mp4` (H.264/H.265/AV1), `.mkv`, `.mov`, `.webm` (VP9/AV1), `.gif`, animated `.webp`
+    - Audio extraction: `.mp3`, `.aac`, `.wav`, `.flac`, `.opus`
+    - Frame/thumbnail extraction: `.jpg`, `.webp`
+  - 3 Video Compression Modes:
+    - Remux / Stream Copy (`-c:v copy`, `-map_metadata -1`, optional audio compression)
+    - Visually Lossless (default H.264 CRF 17–18 / HEVC equivalent, mandatory `-hwaccel_output_format` for GPU filters, forbids CRF 0 & H.264 10-bit by routing to HEVC Main 10)
+    - Target Web Size (automated two-pass bitrate encoding from probed duration & target MB)
+  - Real-time FFmpeg `stderr` parser streaming percent, `fps`, and `ETA` over `tauri::ipc::Channel` (`JobProgressEvent::VideoProgress`), with immediate `kill()` + `wait()` reaping on cancellation (zero zombie processes)
+  - `VideoToolsPanel.svelte` with live GPU fallback chain telemetry, codec/10-bit/GPU-filter/frame controls, and optional external FFmpeg path
+
+## Registered Crates (Task 1 – Task 4)
 - Core: `tauri`, `tauri-plugin-store`, `tauri-plugin-dialog`, `tokio`, `tokio-util`, `async-trait`, `serde`, `serde_json`, `thiserror`, `uuid`
 - Web Image & Vector: `libvips` (`libheif`, `libjxl`, `libwebp`), `oxipng`, `imagequant` (pngquant), `png`, `mozjpeg`, `vtracer`, `resvg`, `base64`
 - Photography RAW & Metadata: `rawler`, `rexiv2` (Exiv2 — no GPL ExifTool)
+- Video & Audio: FFmpeg LGPL sidecar (`externalBin`) / user-provided binary via `tokio::process::Command` (zero zombie reaping)

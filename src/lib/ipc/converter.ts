@@ -13,7 +13,8 @@ import type {
 	PrivacyStripResult,
 	SrcsetPackRequest,
 	SrcsetPackResult,
-	ThumbnailResult
+	ThumbnailResult,
+	VideoHardwareReport
 } from '$lib/types/job';
 
 export function isDesktopRuntime(): boolean {
@@ -171,6 +172,17 @@ export async function stripMetadataPrivacy(
 		} satisfies JobError;
 	}
 	return invoke<PrivacyStripResult>('strip_metadata_privacy', { request });
+}
+
+export async function probeVideoHardware(
+	customFfmpegPath?: string | null,
+	forceRefresh = false
+): Promise<VideoHardwareReport | null> {
+	if (!isTauri()) return null;
+	return invoke<VideoHardwareReport>('probe_video_hardware', {
+		customFfmpegPath: customFfmpegPath && customFfmpegPath.trim().length > 0 ? customFfmpegPath.trim() : null,
+		forceRefresh
+	});
 }
 
 export function deriveOutputPath(

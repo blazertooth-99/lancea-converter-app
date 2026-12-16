@@ -8,6 +8,7 @@ use crate::engines::metadata::{
     inspect_metadata_sync, strip_metadata_sync, MetadataSummary, PrivacyStripRequest,
     PrivacyStripResult,
 };
+use crate::engines::video::{probe_hardware_acceleration, VideoHardwareReport};
 use serde::Serialize;
 use std::path::Path;
 use std::sync::Arc;
@@ -185,4 +186,12 @@ pub async fn strip_metadata_privacy(
         .map_err(|err| JobError::EngineFailure {
             detail: format!("Metadata privacy stripper panicked: {err}"),
         })?
+}
+
+#[tauri::command]
+pub async fn probe_video_hardware(
+    custom_ffmpeg_path: Option<String>,
+    force_refresh: Option<bool>,
+) -> Result<VideoHardwareReport, JobError> {
+    Ok(probe_hardware_acceleration(custom_ffmpeg_path, force_refresh.unwrap_or(false)).await)
 }

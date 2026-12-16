@@ -10,6 +10,7 @@
 	import BeforeAfterSlider from '$lib/components/BeforeAfterSlider.svelte';
 	import WebToolsPanel from '$lib/features/web/WebToolsPanel.svelte';
 	import PhotoToolsPanel from '$lib/features/photo/PhotoToolsPanel.svelte';
+	import VideoToolsPanel from '$lib/features/video/VideoToolsPanel.svelte';
 	import { queueStore } from '$lib/stores/queue.svelte';
 	import { buildPreviewUrl, isDesktopRuntime } from '$lib/ipc/converter';
 	import type { BatchQueueItem, CategoryId, CompressionMode } from '$lib/types/job';
@@ -28,6 +29,11 @@
 		queueStore.preferences.defaultCompressionMode.mode === 'targetSize'
 			? Math.max(10, Math.round(queueStore.preferences.defaultCompressionMode.targetBytes / 1024))
 			: 100
+	);
+	let targetSizeMb = $derived(
+		queueStore.preferences.defaultCompressionMode.mode === 'targetSize'
+			? Math.max(1, Math.round(queueStore.preferences.defaultCompressionMode.targetBytes / (1024 * 1024)))
+			: 25
 	);
 
 	let hasActiveJobs = $derived(queueStore.runningCount > 0);
@@ -111,8 +117,9 @@
 			const shortcutMap: Record<string, CategoryId> = {
 				'1': 'photo',
 				'2': 'web',
-				'3': 'doc',
-				'4': 'ai'
+				'3': 'video',
+				'4': 'doc',
+				'5': 'ai'
 			};
 			const matched = shortcutMap[event.key];
 			if (matched) {
@@ -135,9 +142,13 @@
 		} else if (kind === 'visuallyLossless') {
 			void queueStore.setCompressionMode({ mode: 'visuallyLossless', quality: qualityValue });
 		} else {
+			const targetBytes =
+				queueStore.activeCategory === 'video'
+					? Math.max(1024 * 1024, Math.round(targetSizeMb * 1024 * 1024))
+					: Math.max(10_240, Math.round(targetSizeKb * 1024));
 			void queueStore.setCompressionMode({
 				mode: 'targetSize',
-				targetBytes: Math.max(10_240, Math.round(targetSizeKb * 1024))
+				targetBytes
 			});
 		}
 	}
@@ -158,6 +169,16 @@
 			void queueStore.setCompressionMode({
 				mode: 'targetSize',
 				targetBytes: Math.max(10_240, Math.round(kb * 1024))
+			});
+		}
+	}
+
+	function handleTargetMbInput(event: Event): void {
+		const mb = Number((event.currentTarget as HTMLInputElement).value);
+		if (!Number.isNaN(mb) && mb > 0) {
+			void queueStore.setCompressionMode({
+				mode: 'targetSize',
+				targetBytes: Math.max(1024 * 1024, Math.round(mb * 1024 * 1024))
 			});
 		}
 	}
@@ -284,9 +305,13 @@
 						handleCompressionKindChange(e.currentTarget.value as CompressionMode['mode'])}
 					class="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
 				>
-					<option value="lossless">Lossless</option>
+					<option value="lossless">
+						{queueStore.activeCategory === 'video' ? 'Remux (-c copy)' : 'Lossless'}
+					</option>
 					<option value="visuallyLossless">Visually Lossless</option>
-					<option value="targetSize">Target Size</option>
+					<option value="targetSize">
+						{queueStore.activeCategory === 'video' ? 'Target Web (2-Pass MB)' : 'Target Size'}
+					</option>
 				</select>
 
 				{#if currentModeKind === 'visuallyLossless'}
@@ -303,18 +328,33 @@
 						<span class="w-7 font-mono text-zinc-200 tabular-nums">{qualityValue}</span>
 					</label>
 				{:else if currentModeKind === 'targetSize'}
-					<label class="flex items-center gap-1.5 text-zinc-400">
-						<span>Target</span>
-						<input
-							type="number"
-							min="10"
-							step="10"
-							value={targetSizeKb}
-							onchange={handleTargetKbInput}
-							class="w-20 rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 font-mono text-xs text-zinc-100 tabular-nums focus:border-emerald-500 focus:outline-none"
-						/>
-						<span>KB</span>
-					</label>
+					{#if queueStore.activeCategory === 'video'}
+						<label class="flex items-center gap-1.5 text-zinc-400">
+							<span>Target</span>
+							<input
+								type="number"
+								min="1"
+								step="1"
+								value={targetSizeMb}
+								onchange={handleTargetMbInput}
+								class="w-20 rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 font-mono text-xs text-zinc-100 tabular-nums focus:border-emerald-500 focus:outline-none"
+							/>
+							<span>MB</span>
+						</label>
+					{:else}
+						<label class="flex items-center gap-1.5 text-zinc-400">
+							<span>Target</span>
+							<input
+								type="number"
+								min="10"
+								step="10"
+								value={targetSizeKb}
+								onchange={handleTargetKbInput}
+								class="w-20 rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 font-mono text-xs text-zinc-100 tabular-nums focus:border-emerald-500 focus:outline-none"
+							/>
+							<span>KB</span>
+						</label>
+					{/if}
 				{/if}
 
 				<div class="ml-auto flex items-center gap-2">
@@ -376,6 +416,15 @@
 					options={queueStore.photoOptions}
 					isDesktop={queueStore.isDesktop}
 					onChangeOptions={(next) => queueStore.setPhotoOptions(next)}
+				/>
+			{:else if queueStore.activeCategory === 'video'}
+				<VideoToolsPanel
+					options={queueStore.videoOptions}
+					hardware={queueStore.videoHardware}
+					targetFormat={queueStore.activeTargetFormat}
+					isDesktop={queueStore.isDesktop}
+					onChangeOptions={(next) => queueStore.setVideoOptions(next)}
+					onRefreshHardware={(force) => queueStore.refreshVideoHardware(force)}
 				/>
 			{/if}
 

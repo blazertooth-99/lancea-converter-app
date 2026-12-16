@@ -2,6 +2,8 @@ node_modules/
 build/
 .svelte-kit/
 src-tauri/target/
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
 *.log
 .DS_Store
 Thumbs.db

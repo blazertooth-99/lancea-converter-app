@@ -1,4 +1,4 @@
-export type CategoryId = 'photo' | 'web' | 'doc' | 'ai';
+export type CategoryId = 'photo' | 'web' | 'video' | 'doc' | 'ai';
 
 export type WorkerPoolKind = 'cpu' | 'gpuAi';
 
@@ -45,6 +45,16 @@ export type JobProgressEvent =
 	| { event: 'queued'; data: { jobId: string; inputBytes: number } }
 	| { event: 'started'; data: { jobId: string; pool: WorkerPoolKind; inputBytes: number } }
 	| { event: 'progress'; data: { jobId: string; percent: number; stage: string } }
+	| {
+			event: 'videoProgress';
+			data: {
+				jobId: string;
+				percent: number;
+				stage: string;
+				fps?: number;
+				etaSecs?: number;
+			};
+	  }
 	| { event: 'completed'; data: JobResult }
 	| { event: 'cancelled'; data: { jobId: string } }
 	| { event: 'failed'; data: { jobId: string; error: JobError } };
@@ -85,6 +95,8 @@ export interface BatchQueueItem {
 	savedPercent: number;
 	progress: number;
 	stage: string;
+	fps?: number | null;
+	etaSecs?: number | null;
 	status: QueueItemStatus;
 	alreadyOptimal?: boolean;
 	thumbnailUrl?: string | null;
@@ -107,6 +119,41 @@ export interface PhotoRawOptions {
 	whiteBalance: WhiteBalanceMode;
 	iccProfile: IccColorSpace;
 	bitDepth16: boolean;
+}
+
+export type HwAccelBackend = 'nvenc' | 'qsv' | 'amf' | 'videoToolbox' | 'vaapi' | 'cpu';
+export type VideoCodec = 'h264' | 'hevc' | 'av1' | 'vp9';
+export type FfmpegBinarySource = 'customPath' | 'sidecar' | 'systemPath' | 'missing';
+
+export interface HwBackendStatus {
+	backend: HwAccelBackend;
+	label: string;
+	available: boolean;
+	encoders: string[];
+}
+
+export interface VideoHardwareReport {
+	ffmpegFound: boolean;
+	ffmpegPath: string | null;
+	binarySource: FfmpegBinarySource;
+	versionLine: string | null;
+	lgplCompliant: boolean;
+	activeBackend: HwAccelBackend;
+	fallbackChain: HwBackendStatus[];
+}
+
+export interface VideoEngineOptions {
+	codec: VideoCodec;
+	bitDepth10: boolean;
+	crf: number | null;
+	compressAudioOnRemux: boolean;
+	stripMetadata: boolean;
+	scaleHeight: number | null;
+	useGpuFilters: boolean;
+	extractFrame: boolean;
+	frameTimestampSecs: number;
+	customFfmpegPath: string;
+	forceCpu: boolean;
 }
 
 export interface MetadataTagEntry {
@@ -274,4 +321,13 @@ export function formatBytes(bytes: number): string {
 	if (abs < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
 	if (abs < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 	return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+export function formatEta(etaSecs: number): string {
+	const clamped = Math.max(0, Math.round(etaSecs));
+	const hrs = Math.floor(clamped / 3600);
+	const mins = Math.floor((clamped % 3600) / 60);
+	const secs = clamped % 60;
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
 }

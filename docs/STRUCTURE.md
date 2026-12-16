@@ -6,6 +6,7 @@ lancea-converter-app/
 │   └── skills/
 │       ├── skill-antislop.md
 │       ├── skill-caveman.md
+│       ├── skill-ffmpeg-gpu.md
 │       ├── skill-gsap.md
 │       ├── skill-image-web.md
 │       ├── skill-raw-metadata.md
@@ -31,7 +32,9 @@ lancea-converter-app/
 │   │   │   ├── photo/
 │   │   │   │   ├── index.ts
 │   │   │   │   └── PhotoToolsPanel.svelte
-│   │   │   ├── video/index.ts
+│   │   │   ├── video/
+│   │   │   │   ├── index.ts
+│   │   │   │   └── VideoToolsPanel.svelte
 │   │   │   └── web/
 │   │   │       ├── index.ts
 │   │   │       └── WebToolsPanel.svelte
@@ -51,7 +54,9 @@ lancea-converter-app/
 ├── src-tauri/
 │   ├── Cargo.toml
 │   ├── build.rs
-│   ├── tauri.conf.json
+│   ├── tauri.conf.json             # Includes bundle.externalBin ["binaries/ffmpeg"]
+│   ├── binaries/
+│   │   └── .gitkeep                # Target-triple FFmpeg LGPL sidecars (git-ignored)
 │   ├── capabilities/
 │   │   └── default.json
 │   └── src/
@@ -59,16 +64,17 @@ lancea-converter-app/
 │       ├── main.rs
 │       ├── core/
 │       │   ├── mod.rs
-│       │   ├── commands.rs         # Path-only IPC + thumbnail/srcset/icon/metadata commands
-│       │   ├── job.rs              # ConverterEngine, JobRequest/Result/Error, CompressionMode
+│       │   ├── commands.rs         # Path-only IPC + thumbnail/srcset/icon/metadata/video-hw commands
+│       │   ├── job.rs              # ConverterEngine, JobRequest/Result/Error, CompressionMode, VideoProgress
 │       │   ├── pool.rs             # Adaptive cpu_pool + 1x gpu_ai_pool
 │       │   └── preview_protocol.rs # Custom async URI protocol (lancea-preview://)
 │       └── engines/
-│           ├── mod.rs              # Engine registry (RAW -> Vector -> WebImage -> Baseline)
+│           ├── mod.rs              # Engine registry (Video -> RAW -> Vector -> WebImage -> Baseline)
 │           ├── image.rs            # libvips, oxipng, imagequant, mozjpeg, guardrail, srcset, icons
 │           ├── metadata.rs         # Exiv2 inspector & lossless JPEG APP1 privacy surgery
 │           ├── raw.rs              # rawler cross-brand RAW decoder, WB/ICC, 16-bit TIFF, unpack_thumb
 │           ├── vector.rs           # vtracer (Raster -> SVG) & resvg (SVG -> HiDPI Raster)
+│           ├── video.rs            # FFmpeg sidecar, GPU HWAccel fallback, 3-mode compression, stderr parser
 │           └── passthrough.rs      # Streaming disk fallback engine
 ├── CHANGELOG.md
 ├── package.json
