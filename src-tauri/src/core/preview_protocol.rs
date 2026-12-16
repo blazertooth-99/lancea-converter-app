@@ -125,6 +125,7 @@ pub fn mime_for_extension(ext: &str) -> &'static str {
         "gif" => "image/gif",
         "bmp" => "image/bmp",
         "tiff" | "tif" => "image/tiff",
+        "pdf" => "application/pdf",
         _ => "application/octet-stream",
     }
 }

@@ -267,6 +267,27 @@ export interface AiJobOptions {
 	};
 }
 
+export interface PdfToolkitReport {
+	qpdfAvailable: boolean;
+	qpdfPath: string | null;
+	pdfcpuAvailable: boolean;
+	pdfcpuPath: string | null;
+}
+
+export interface PdfToolkitOpResult {
+	operation: string;
+	outputPath: string;
+	outputBytes: number;
+	durationMs: number;
+}
+
+export interface PdfCompressionOptions {
+	imageDpi: number;
+	linearize: boolean;
+	customQpdfPath: string;
+	customPdfcpuPath: string;
+}
+
 export interface MetadataTagEntry {
 	key: string;
 	value: string;

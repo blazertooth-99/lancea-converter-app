@@ -15,6 +15,7 @@ import {
 	isDesktopRuntime,
 	listAiModels,
 	pickInputFiles,
+	probePdfToolkit,
 	probeVideoHardware,
 	submitJob
 } from '$lib/ipc/converter';
@@ -40,6 +41,8 @@ import {
 	type CompressionMode,
 	type JobHistoryRecord,
 	type JobProgressEvent,
+	type PdfCompressionOptions,
+	type PdfToolkitReport,
 	type PhotoRawOptions,
 	type PoolStats,
 	type VideoEngineOptions,
@@ -119,6 +122,13 @@ class BatchQueueStore {
 	});
 	aiModels = $state<AiModelStatus[]>([]);
 	aiRuntime = $state<AiRuntimeReport | null>(null);
+	pdfOptions = $state<PdfCompressionOptions>({
+		imageDpi: 150,
+		linearize: true,
+		customQpdfPath: '',
+		customPdfcpuPath: ''
+	});
+	pdfToolkit = $state<PdfToolkitReport | null>(null);
 
 	activeCategory = $derived<CategoryId>(this.preferences.activeCategory);
 	activeFeature = $derived<FeatureDomainConfig>(CATEGORY_MAP[this.activeCategory]);
@@ -167,6 +177,14 @@ class BatchQueueStore {
 		this.isHydrated = true;
 		void this.refreshVideoHardware(false);
 		void this.refreshAiState();
+		void this.refreshPdfToolkit();
+	}
+
+	async refreshPdfToolkit(): Promise<void> {
+		this.pdfToolkit = await probePdfToolkit(
+			this.pdfOptions.customQpdfPath || null,
+			this.pdfOptions.customPdfcpuPath || null
+		).catch(() => null);
 	}
 
 	async refreshAiState(): Promise<void> {
@@ -240,6 +258,10 @@ class BatchQueueStore {
 		if (pathChanged) {
 			void this.refreshAiState();
 		}
+	}
+
+	setPdfOptions(next: PdfCompressionOptions): void {
+		this.pdfOptions = next;
 	}
 
 	async applyPreset(presetId: string): Promise<void> {
@@ -415,7 +437,13 @@ class BatchQueueStore {
 													customBinaryPath: this.aiOptions.upscale.customBinaryPath || null
 												}
 											}
-										: undefined
+										: item.category === 'doc'
+											? {
+													...this.pdfOptions,
+													customQpdfPath: this.pdfOptions.customQpdfPath || null,
+													customPdfcpuPath: this.pdfOptions.customPdfcpuPath || null
+												}
+											: undefined
 				},
 				(event) => this.handleProgressEvent(event)
 			);

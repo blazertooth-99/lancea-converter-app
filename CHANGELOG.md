@@ -4,6 +4,12 @@ All notable changes to **Lancea Converter** will be documented in this file.
 
 ## [Unreleased]
 
+### Added — Task 6 (Offline Interactive PDF Editor & PDF Structure Toolkit)
+- Added `.agent/skills/skill-pdf-offline.md` documenting `@embedpdf/viewer-svelte` WASM, local `static/fonts/` bundling, strict offline CSP, incremental save, and QPDF/pdfcpu sidecar usage.
+- Embedded `@embedpdf/viewer-svelte` (Apache-2.0) in `src/lib/features/doc/pdf-editor/` (`OfflinePdfEditor.svelte`, `DocPdfPanel.svelte`, `offline-config.ts`) with free text, highlight, underline, ink/coloring, shapes, stamps, comments/sticky notes, signatures, and permanent redaction (rewrite mode).
+- Bundled local fallback & signature `.ttf` fonts in `static/fonts/` with zero external CDN URLs, enforced strict offline CSP in `src-tauri/tauri.conf.json`, enabled `application/pdf` streaming in `lancea-preview://`, and configured `signedDocumentPolicy: 'protect'` for incremental save.
+- Implemented `src-tauri/src/engines/pdf.rs` (`PdfDocumentEngine` + QPDF/pdfcpu toolkit): Merge, Split, Rotate (`90°`/`180°`/`270°`), Encrypt/Decrypt AES-256, Linearize (Fast Web View), and 2-Layer PDF Compression (QPDF structural optimization + `pdfcpu` internal image/resource optimization) with mandatory size guardrail (`already_optimal`) and unit tests.
+
 ### Added — Task 5 (Offline AI Model Manager, Background Removal & Upscaler)
 - Added `.agent/skills/skill-ai-onnx.md` documenting `ort` EP priority, `ORT_STRATEGY=system`, mandatory SHA-256 verification, commercial-safe (`MIT`/`Apache-2.0`) model policy, and VRAM-safe upscaler tiling.
 - Implemented `src-tauri/src/engines/ai/` (`AiStudioEngine` running strictly on `gpu_ai_pool` concurrency 1):

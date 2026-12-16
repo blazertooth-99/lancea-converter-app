@@ -10,6 +10,7 @@ lancea-converter-app/
 │       ├── skill-ffmpeg-gpu.md
 │       ├── skill-gsap.md
 │       ├── skill-image-web.md
+│       ├── skill-pdf-offline.md
 │       ├── skill-raw-metadata.md
 │       ├── skill-tauri.md
 │       ├── skill-tracker-git.md
@@ -31,7 +32,12 @@ lancea-converter-app/
 │   │   │   ├── ai/
 │   │   │   │   ├── index.ts
 │   │   │   │   └── AiStudioPanel.svelte
-│   │   │   ├── doc/index.ts
+│   │   │   ├── doc/
+│   │   │   │   ├── index.ts
+│   │   │   │   └── pdf-editor/
+│   │   │   │       ├── offline-config.ts
+│   │   │   │       ├── OfflinePdfEditor.svelte
+│   │   │   │       └── DocPdfPanel.svelte
 │   │   │   ├── photo/
 │   │   │   │   ├── index.ts
 │   │   │   │   └── PhotoToolsPanel.svelte
@@ -54,6 +60,8 @@ lancea-converter-app/
 │       ├── +layout.svelte
 │       ├── +layout.ts              # export const ssr = false
 │       └── +page.svelte
+├── static/
+│   └── fonts/                      # Bundled local OFL/Apache-2.0 fallback & signature fonts (zero CDN)
 ├── src-tauri/
 │   ├── Cargo.toml
 │   ├── build.rs
@@ -82,6 +90,7 @@ lancea-converter-app/
 │           │   └── upscaler.rs     # Optional realesrgan-ncnn-vulkan 2x/4x with VRAM-safe tiling
 │           ├── image.rs            # libvips, oxipng, imagequant, mozjpeg, guardrail, srcset, icons
 │           ├── metadata.rs         # Exiv2 inspector & lossless JPEG APP1 privacy surgery
+│           ├── pdf.rs              # QPDF/pdfcpu toolkit (merge/split/rotate/AES/linearize) & 2-layer compression
 │           ├── raw.rs              # rawler cross-brand RAW decoder, WB/ICC, 16-bit TIFF, unpack_thumb
 │           ├── vector.rs           # vtracer (Raster -> SVG) & resvg (SVG -> HiDPI Raster)
 │           ├── video.rs            # FFmpeg sidecar, GPU HWAccel fallback, 3-mode compression, stderr parser

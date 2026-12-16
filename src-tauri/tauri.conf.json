@@ -23,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: lancea-preview: http://lancea-preview.localhost; connect-src 'self' ipc: http://ipc.localhost lancea-preview: http://lancea-preview.localhost; frame-src 'self' blob:"
     }
   },
   "bundle": {

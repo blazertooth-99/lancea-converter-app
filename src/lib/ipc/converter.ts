@@ -11,6 +11,8 @@ import type {
 	JobRequest,
 	MetadataSummary,
 	ModelDownloadEvent,
+	PdfToolkitOpResult,
+	PdfToolkitReport,
 	PoolStats,
 	PrivacyStripRequest,
 	PrivacyStripResult,
@@ -235,6 +237,95 @@ export async function applySmartCanvas(request: SmartCanvasRequest): Promise<Sma
 		} satisfies JobError;
 	}
 	return invoke<SmartCanvasResult>('apply_smart_canvas', { request });
+}
+
+export async function probePdfToolkit(
+	customQpdfPath?: string | null,
+	customPdfcpuPath?: string | null
+): Promise<PdfToolkitReport | null> {
+	if (!isTauri()) return null;
+	return invoke<PdfToolkitReport>('probe_pdf_toolkit', {
+		customQpdfPath: customQpdfPath?.trim() || null,
+		customPdfcpuPath: customPdfcpuPath?.trim() || null
+	});
+}
+
+export async function pdfMergeFiles(
+	inputPaths: string[],
+	outputPath: string,
+	customQpdfPath?: string | null
+): Promise<PdfToolkitOpResult> {
+	return invoke<PdfToolkitOpResult>('pdf_merge_files', {
+		request: { inputPaths, outputPath, customQpdfPath: customQpdfPath?.trim() || null }
+	});
+}
+
+export async function pdfSplitPages(
+	inputPath: string,
+	outputPath: string,
+	pageRange: string,
+	customQpdfPath?: string | null
+): Promise<PdfToolkitOpResult> {
+	return invoke<PdfToolkitOpResult>('pdf_split_pages', {
+		request: { inputPath, outputPath, pageRange, customQpdfPath: customQpdfPath?.trim() || null }
+	});
+}
+
+export async function pdfRotatePages(
+	inputPath: string,
+	outputPath: string,
+	degrees: 90 | 180 | 270,
+	pageRange: string,
+	customQpdfPath?: string | null
+): Promise<PdfToolkitOpResult> {
+	return invoke<PdfToolkitOpResult>('pdf_rotate_pages', {
+		request: {
+			inputPath,
+			outputPath,
+			degrees,
+			pageRange,
+			customQpdfPath: customQpdfPath?.trim() || null
+		}
+	});
+}
+
+export async function pdfEncryptFile(
+	inputPath: string,
+	outputPath: string,
+	userPassword: string,
+	ownerPassword: string,
+	customQpdfPath?: string | null
+): Promise<PdfToolkitOpResult> {
+	return invoke<PdfToolkitOpResult>('pdf_encrypt_file', {
+		request: {
+			inputPath,
+			outputPath,
+			userPassword,
+			ownerPassword,
+			customQpdfPath: customQpdfPath?.trim() || null
+		}
+	});
+}
+
+export async function pdfDecryptFile(
+	inputPath: string,
+	outputPath: string,
+	password: string,
+	customQpdfPath?: string | null
+): Promise<PdfToolkitOpResult> {
+	return invoke<PdfToolkitOpResult>('pdf_decrypt_file', {
+		request: { inputPath, outputPath, password, customQpdfPath: customQpdfPath?.trim() || null }
+	});
+}
+
+export async function pdfLinearizeFile(
+	inputPath: string,
+	outputPath: string,
+	customQpdfPath?: string | null
+): Promise<PdfToolkitOpResult> {
+	return invoke<PdfToolkitOpResult>('pdf_linearize_file', {
+		request: { inputPath, outputPath, customQpdfPath: customQpdfPath?.trim() || null }
+	});
 }
 
 export function deriveOutputPath(

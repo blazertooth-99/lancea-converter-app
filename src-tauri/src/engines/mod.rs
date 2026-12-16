@@ -2,6 +2,7 @@ pub mod ai;
 pub mod image;
 pub mod metadata;
 pub mod passthrough;
+pub mod pdf;
 pub mod raw;
 pub mod vector;
 pub mod video;
@@ -14,6 +15,7 @@ use std::sync::Arc;
 pub fn default_engines() -> Vec<Arc<dyn ConverterEngine>> {
     vec![
         Arc::new(ai::AiStudioEngine),
+        Arc::new(pdf::PdfDocumentEngine),
         Arc::new(video::VideoAudioEngine),
         Arc::new(raw::RawPhotoEngine),
         Arc::new(vector::VectorEngine),

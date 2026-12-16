@@ -57,9 +57,17 @@
   - Smart Canvas (`engines/ai/canvas.rs` + `AiStudioPanel.svelte` + `BeforeAfterSlider.svelte`): transparent RGBA export, solid color, passport red/blue, linear gradient, custom background image, auto-trim transparent margins, padding, and corner radius
   - Optional `realesrgan-ncnn-vulkan` sidecar (`engines/ai/upscaler.rs`) for 2x / 4x AI upscaling & restoration with mandatory VRAM-safe tiling (`-t 64..=512`, default `256`) and zero-zombie cancellation
 
-## Registered Crates (Task 1 – Task 5)
+- [x] **Task 6 — Offline Interactive PDF Editor & PDF Structure Toolkit**
+  - `.agent/skills/skill-pdf-offline.md`
+  - Embedded `@embedpdf/viewer-svelte` (Apache-2.0 WASM) in `src/lib/features/doc/pdf-editor/` with full editing tools: free text, highlight, underline, ink/coloring, shapes, stamps, comments/sticky notes, signatures, and permanent redaction (rewrite mode)
+  - 100% Offline compliance: bundled local fallback & signature fonts in `static/fonts/` (zero external CDN), strict offline CSP in `src-tauri/tauri.conf.json`, `application/pdf` streaming via `lancea-preview://`, and `signedDocumentPolicy: 'protect'` (incremental save preserving existing digital signatures)
+  - QPDF / pdfcpu (Apache-2.0) sidecar toolkit (`src-tauri/src/engines/pdf.rs`): Merge, Split (page ranges), Rotate (`90°`/`180°`/`270°`), Encrypt/Decrypt AES-256, and Linearize (Fast Web View)
+  - 2-Layer PDF Compression (`PdfDocumentEngine`): Layer 1 QPDF object-stream & flate optimization + Layer 2 `pdfcpu` internal image/resource optimization, with mandatory size guardrail (`already_optimal` preserves original file if output >= input)
+
+## Registered Crates & Packages (Task 1 – Task 6)
 - Core: `tauri`, `tauri-plugin-store`, `tauri-plugin-dialog`, `tokio`, `tokio-util`, `async-trait`, `serde`, `serde_json`, `thiserror`, `uuid`
 - Web Image & Vector: `libvips` (`libheif`, `libjxl`, `libwebp`), `oxipng`, `imagequant` (pngquant), `png`, `mozjpeg`, `vtracer`, `resvg`, `base64`
 - Photography RAW & Metadata: `rawler`, `rexiv2` (Exiv2 — no GPL ExifTool)
 - Video & Audio: FFmpeg LGPL sidecar (`externalBin`) / user-provided binary via `tokio::process::Command` (zero zombie reaping)
 - Offline AI Studio: `ort` (`ORT_STRATEGY=system`), `ndarray`, `sha2`, `reqwest` (`rustls-tls`, `stream`), `futures-util`, `image`, plus optional `realesrgan-ncnn-vulkan` sidecar
+- Offline PDF Editor & Toolkit: `@embedpdf/viewer-svelte` (Apache-2.0 WASM), local `static/fonts/`, QPDF & `pdfcpu` sidecar (Apache-2.0)

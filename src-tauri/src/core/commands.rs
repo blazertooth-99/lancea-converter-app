@@ -13,6 +13,11 @@ use crate::engines::metadata::{
     inspect_metadata_sync, strip_metadata_sync, MetadataSummary, PrivacyStripRequest,
     PrivacyStripResult,
 };
+use crate::engines::pdf::{
+    pdf_decrypt, pdf_encrypt, pdf_linearize, pdf_merge, pdf_rotate, pdf_split, probe_pdf_tools,
+    PdfDecryptRequest, PdfEncryptRequest, PdfLinearizeRequest, PdfMergeRequest, PdfRotateRequest,
+    PdfSplitRequest, PdfToolkitOpResult, PdfToolkitReport,
+};
 use crate::engines::video::{probe_hardware_acceleration, VideoHardwareReport};
 use serde::Serialize;
 use std::path::Path;
@@ -235,4 +240,47 @@ pub async fn apply_smart_canvas(
         .map_err(|err| JobError::EngineFailure {
             detail: format!("Smart Canvas worker panicked: {err}"),
         })?
+}
+
+#[tauri::command]
+pub async fn probe_pdf_toolkit(
+    custom_qpdf_path: Option<String>,
+    custom_pdfcpu_path: Option<String>,
+) -> Result<PdfToolkitReport, JobError> {
+    Ok(probe_pdf_tools(
+        custom_qpdf_path.as_deref(),
+        custom_pdfcpu_path.as_deref(),
+    ))
+}
+
+#[tauri::command]
+pub async fn pdf_merge_files(request: PdfMergeRequest) -> Result<PdfToolkitOpResult, JobError> {
+    pdf_merge(request).await
+}
+
+#[tauri::command]
+pub async fn pdf_split_pages(request: PdfSplitRequest) -> Result<PdfToolkitOpResult, JobError> {
+    pdf_split(request).await
+}
+
+#[tauri::command]
+pub async fn pdf_rotate_pages(request: PdfRotateRequest) -> Result<PdfToolkitOpResult, JobError> {
+    pdf_rotate(request).await
+}
+
+#[tauri::command]
+pub async fn pdf_encrypt_file(request: PdfEncryptRequest) -> Result<PdfToolkitOpResult, JobError> {
+    pdf_encrypt(request).await
+}
+
+#[tauri::command]
+pub async fn pdf_decrypt_file(request: PdfDecryptRequest) -> Result<PdfToolkitOpResult, JobError> {
+    pdf_decrypt(request).await
+}
+
+#[tauri::command]
+pub async fn pdf_linearize_file(
+    request: PdfLinearizeRequest,
+) -> Result<PdfToolkitOpResult, JobError> {
+    pdf_linearize(request).await
 }

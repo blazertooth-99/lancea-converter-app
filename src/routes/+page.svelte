@@ -12,13 +12,16 @@
 	import PhotoToolsPanel from '$lib/features/photo/PhotoToolsPanel.svelte';
 	import VideoToolsPanel from '$lib/features/video/VideoToolsPanel.svelte';
 	import AiStudioPanel from '$lib/features/ai/AiStudioPanel.svelte';
+	import DocPdfPanel from '$lib/features/doc/pdf-editor/DocPdfPanel.svelte';
+	import OfflinePdfEditor from '$lib/features/doc/pdf-editor/OfflinePdfEditor.svelte';
 	import { queueStore } from '$lib/stores/queue.svelte';
-	import { buildPreviewUrl, isDesktopRuntime } from '$lib/ipc/converter';
+	import { buildPreviewUrl, isDesktopRuntime, pickInputFiles } from '$lib/ipc/converter';
 	import type { BatchQueueItem, CategoryId, CompressionMode } from '$lib/types/job';
 
 	let isDragOver = $state(false);
 	let workspaceEl: HTMLElement | undefined = $state();
 	let comparingItem = $state<BatchQueueItem | null>(null);
+	let editingPdfPath = $state<string | null>(null);
 
 	let currentModeKind = $derived(queueStore.preferences.defaultCompressionMode.mode);
 	let qualityValue = $derived(
@@ -103,6 +106,10 @@
 
 			if (event.key === 'Escape') {
 				isDragOver = false;
+				if (editingPdfPath) {
+					editingPdfPath = null;
+					return;
+				}
 				if (comparingItem) {
 					comparingItem = null;
 					return;
@@ -427,6 +434,14 @@
 					onChangeOptions={(next) => queueStore.setVideoOptions(next)}
 					onRefreshHardware={(force) => queueStore.refreshVideoHardware(force)}
 				/>
+			{:else if queueStore.activeCategory === 'doc'}
+				<DocPdfPanel
+					options={queueStore.pdfOptions}
+					toolkit={queueStore.pdfToolkit}
+					isDesktop={queueStore.isDesktop}
+					onChangeOptions={(next) => queueStore.setPdfOptions(next)}
+					onOpenEditor={(path) => (editingPdfPath = path)}
+				/>
 			{:else if queueStore.activeCategory === 'ai'}
 				<AiStudioPanel
 					options={queueStore.aiOptions}
@@ -490,6 +505,18 @@
 			beforeBytes={comparingItem.inputBytes}
 			afterBytes={comparingItem.outputBytes}
 			onClose={() => (comparingItem = null)}
+		/>
+	{/if}
+
+	{#if editingPdfPath}
+		<OfflinePdfEditor
+			src={buildPreviewUrl(editingPdfPath, 'full')}
+			fileName={editingPdfPath.split(/[\\/]/).pop() ?? editingPdfPath}
+			onPickAnotherPdf={async () => {
+				const files = await pickInputFiles(['pdf']);
+				if (files.length > 0) editingPdfPath = files[0];
+			}}
+			onClose={() => (editingPdfPath = null)}
 		/>
 	{/if}
 </div>
