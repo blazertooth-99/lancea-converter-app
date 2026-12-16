@@ -100,6 +100,58 @@ export interface WebEngineOptions {
 	svgScale: number;
 }
 
+export type WhiteBalanceMode = 'asShot' | 'auto' | 'daylight';
+export type IccColorSpace = 'srgb' | 'displayP3' | 'adobeRgb';
+
+export interface PhotoRawOptions {
+	whiteBalance: WhiteBalanceMode;
+	iccProfile: IccColorSpace;
+	bitDepth16: boolean;
+}
+
+export interface MetadataTagEntry {
+	key: string;
+	value: string;
+	category: string;
+	sensitive: boolean;
+}
+
+export interface MetadataSummary {
+	path: string;
+	hasGps: boolean;
+	cameraMake: string | null;
+	cameraModel: string | null;
+	createDate: string | null;
+	copyright: string | null;
+	exifCount: number;
+	iptcCount: number;
+	xmpCount: number;
+	tags: MetadataTagEntry[];
+}
+
+export interface MetadataTagOverride {
+	key: string;
+	value: string;
+}
+
+export interface PrivacyStripRequest {
+	inputPath: string;
+	outputPath: string;
+	stripGpsOnly?: boolean;
+	whitelistTags?: string[];
+	overrides?: MetadataTagOverride[];
+}
+
+export interface PrivacyStripResult {
+	inputPath: string;
+	outputPath: string;
+	inputBytes: number;
+	outputBytes: number;
+	removedTags: number;
+	keptTags: string[];
+	losslessApp1Surgery: boolean;
+}
+
 export interface ThumbnailResult {
 	inputPath: string;
 	dataUrl: string;

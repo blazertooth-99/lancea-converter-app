@@ -1,8 +1,9 @@
-import { PHOTO_FEATURE, type FeatureDomainConfig } from '$lib/features/photo';
+import { PHOTO_FEATURE, RAW_EXTENSIONS, type FeatureDomainConfig } from '$lib/features/photo';
 import { WEB_FEATURE } from '$lib/features/web';
 import { DOC_FEATURE } from '$lib/features/doc';
 import { AI_FEATURE } from '$lib/features/ai';
 import {
+	buildPreviewUrl,
 	cancelAllJobs,
 	cancelJob,
 	deriveOutputPath,
@@ -32,6 +33,7 @@ import {
 	type CompressionMode,
 	type JobHistoryRecord,
 	type JobProgressEvent,
+	type PhotoRawOptions,
 	type PoolStats,
 	type WebEngineOptions,
 	type WorkerPoolKind
@@ -66,6 +68,11 @@ class BatchQueueStore {
 		losslessWebp: false,
 		png8: false,
 		svgScale: 2
+	});
+	photoOptions = $state<PhotoRawOptions>({
+		whiteBalance: 'asShot',
+		iccProfile: 'srgb',
+		bitDepth16: false
 	});
 
 	activeCategory = $derived<CategoryId>(this.preferences.activeCategory);
@@ -151,6 +158,10 @@ class BatchQueueStore {
 		this.webOptions = next;
 	}
 
+	setPhotoOptions(next: PhotoRawOptions): void {
+		this.photoOptions = next;
+	}
+
 	async applyPreset(presetId: string): Promise<void> {
 		const preset = this.preferences.presets.find((p) => p.id === presetId);
 		if (!preset) return;
@@ -219,10 +230,18 @@ class BatchQueueStore {
 		this.items = [...newItems, ...this.items];
 		this.lastNotice = null;
 
-		// Hydrate thumbnails asynchronously via IndexedDB cache -> libvips shrink-on-load.
+		// Hydrate thumbnails asynchronously:
+		// - RAW files use `lancea-preview://` (`unpack_thumb` without full demosaicing)
+		// - Standard raster files use IndexedDB cache -> `libvips::thumbnail` shrink-on-load
 		for (const item of newItems) {
 			if (item.status === 'queued' && (item.category === 'web' || item.category === 'photo')) {
-				void this.hydrateThumbnail(item.jobId, item.inputPath, item.inputBytes);
+				if (RAW_EXTENSIONS.includes(item.extension.toLowerCase()) && this.isDesktop) {
+					this.updateItem(item.jobId, {
+						thumbnailUrl: buildPreviewUrl(item.inputPath, 'thumb')
+					});
+				} else {
+					void this.hydrateThumbnail(item.jobId, item.inputPath, item.inputBytes);
+				}
 			}
 		}
 	}
@@ -299,9 +318,11 @@ class BatchQueueStore {
 					compressionMode: item.compressionMode,
 					pool: item.pool,
 					options:
-						item.category === 'web' || item.category === 'photo'
-							? { ...this.webOptions }
-							: undefined
+						item.category === 'photo'
+							? { ...this.photoOptions, ...this.webOptions }
+							: item.category === 'web'
+								? { ...this.webOptions }
+								: undefined
 				},
 				(event) => this.handleProgressEvent(event)
 			);

@@ -8,12 +8,25 @@ export interface FeatureDomainConfig {
 	pool: 'cpu' | 'gpu_ai';
 }
 
+export const RAW_EXTENSIONS = ['arw', 'cr2', 'cr3', 'nef', 'raf', 'dng', 'orf', 'rw2', 'pef', 'iiq'];
+
 export const PHOTO_FEATURE: FeatureDomainConfig = {
 	id: 'photo',
 	label: 'Fotografi',
-	shortDescription: 'RAW, HEIC, JPEG, PNG, TIFF & lossless archival optimization',
-	acceptedExtensions: ['jpg', 'jpeg', 'png', 'tiff', 'tif', 'heic', 'heif', 'bmp', 'dng', 'raw'],
+	shortDescription: 'RAW lintas merek (ARW/CR3/NEF/RAF/DNG), ICC/WB, TIFF 16-bit & Exiv2 Privacy',
+	acceptedExtensions: [
+		...RAW_EXTENSIONS,
+		'jpg',
+		'jpeg',
+		'png',
+		'tiff',
+		'tif',
+		'heic',
+		'heif',
+		'webp',
+		'jxl'
+	],
 	defaultTargetFormat: 'avif',
-	targetFormats: ['avif', 'webp', 'jpg', 'png', 'jxl'],
+	targetFormats: ['jpg', 'png', 'tiff', 'webp', 'avif', 'jxl', 'heic'],
 	pool: 'cpu'
 };

@@ -1,5 +1,7 @@
 pub mod image;
+pub mod metadata;
 pub mod passthrough;
+pub mod raw;
 pub mod vector;
 
 use crate::core::job::ConverterEngine;
@@ -9,6 +11,7 @@ use std::sync::Arc;
 /// Specific domain engines are matched first before falling back to the streaming baseline.
 pub fn default_engines() -> Vec<Arc<dyn ConverterEngine>> {
     vec![
+        Arc::new(raw::RawPhotoEngine),
         Arc::new(vector::VectorEngine),
         Arc::new(image::WebImageEngine),
         Arc::new(passthrough::StreamingBaselineEngine),

@@ -4,6 +4,13 @@ All notable changes to **Lancea Converter** will be documented in this file.
 
 ## [Unreleased]
 
+### Added — Task 3 (Photography RAW Engine, Metadata Privacy & Before/After Preview)
+- Added `.agent/skills/skill-raw-metadata.md`.
+- Implemented `src-tauri/src/engines/raw.rs` (`RawPhotoEngine`) using `rawler` for cross-brand RAW formats (`.arw`, `.cr2`, `.cr3`, `.nef`, `.raf`, `.dng`, `.orf`, `.rw2`, `.pef`, `.iiq`), white balance calibration, ICC color spaces (`sRGB`, `Display P3`, `AdobeRGB`), 8/16-bit TIFF and web outputs, plus instant `unpack_thumb` preview extraction without full demosaicing.
+- Implemented `src-tauri/src/engines/metadata.rs` using Exiv2 (`rexiv2`, no GPL ExifTool) for EXIF/GPS/IPTC/XMP inspection, bit-perfect lossless JPEG APP1/APP13/COM segment surgery, and whitelisted tag preservation (`-Copyright`, `-CreateDate`).
+- Implemented `src-tauri/src/core/preview_protocol.rs` registering Tauri v2 custom async URI protocol `lancea-preview://` to stream local images and RAW embedded thumbnails directly without raw-byte `invoke()` transfers.
+- Built reusable GSAP `BeforeAfterSlider.svelte` (Fotografi, Web, AI) and `src/lib/features/photo/PhotoToolsPanel.svelte`.
+
 ### Added — Task 2 (Web Image Engine, 3-Mode Compression, Thumbnail & Vector)
 - Added `.agent/skills/skill-image-web.md` and `.agent/skills/skill-tracker-git.md`.
 - Implemented `src-tauri/src/engines/image.rs` (`WebImageEngine`) with persistent `libvips` initialization, shrink-on-load thumbnails, `oxipng`, `imagequant` (PNG8), and `mozjpeg`:

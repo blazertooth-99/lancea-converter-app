@@ -3,9 +3,10 @@ pub mod engines;
 
 use crate::core::commands::{
     cancel_all_jobs, cancel_job, generate_srcset_pack, generate_thumbnail, generate_web_icon_pack,
-    get_pool_stats, inspect_files, submit_job,
+    get_pool_stats, inspect_files, inspect_metadata, strip_metadata_privacy, submit_job,
 };
 use crate::core::pool::JobManager;
+use crate::core::preview_protocol::{handle_preview_request, PREVIEW_PROTOCOL_SCHEME};
 use std::sync::Arc;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -15,6 +16,12 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        .register_asynchronous_uri_scheme_protocol(
+            PREVIEW_PROTOCOL_SCHEME,
+            |_ctx, request, responder| {
+                handle_preview_request(request, responder);
+            },
+        )
         .manage(job_manager)
         .invoke_handler(tauri::generate_handler![
             inspect_files,
@@ -24,7 +31,9 @@ pub fn run() {
             get_pool_stats,
             generate_thumbnail,
             generate_srcset_pack,
-            generate_web_icon_pack
+            generate_web_icon_pack,
+            inspect_metadata,
+            strip_metadata_privacy
         ])
         .run(tauri::generate_context!())
         .expect("error while running Lancea Converter Tauri application");

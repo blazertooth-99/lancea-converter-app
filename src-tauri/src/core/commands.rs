@@ -4,6 +4,10 @@ use crate::engines::image::{
     generate_icon_pack_sync, generate_srcset_pack_sync, generate_thumbnail_sync, IconPackRequest,
     IconPackResult, SrcsetPackRequest, SrcsetPackResult, ThumbnailResult,
 };
+use crate::engines::metadata::{
+    inspect_metadata_sync, strip_metadata_sync, MetadataSummary, PrivacyStripRequest,
+    PrivacyStripResult,
+};
 use serde::Serialize;
 use std::path::Path;
 use std::sync::Arc;
@@ -160,5 +164,25 @@ pub async fn generate_web_icon_pack(
         .await
         .map_err(|err| JobError::EngineFailure {
             detail: format!("Icon pack worker panicked: {err}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn inspect_metadata(input_path: String) -> Result<MetadataSummary, JobError> {
+    tokio::task::spawn_blocking(move || inspect_metadata_sync(&input_path))
+        .await
+        .map_err(|err| JobError::EngineFailure {
+            detail: format!("Metadata inspector panicked: {err}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn strip_metadata_privacy(
+    request: PrivacyStripRequest,
+) -> Result<PrivacyStripResult, JobError> {
+    tokio::task::spawn_blocking(move || strip_metadata_sync(&request))
+        .await
+        .map_err(|err| JobError::EngineFailure {
+            detail: format!("Metadata privacy stripper panicked: {err}"),
         })?
 }

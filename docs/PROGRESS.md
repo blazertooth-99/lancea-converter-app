@@ -25,6 +25,15 @@
   - Multi-size Web Icon Pack generator + `<link>` HTML tags
   - Bidirectional Raster <-> Vector (`vtracer` color SVG & `resvg` HiDPI rasterization)
 
-## Registered Crates (Task 1 & Task 2)
+- [x] **Task 3 — Photography RAW Engine, Metadata Privacy & Before/After Preview**
+  - `.agent/skills/skill-raw-metadata.md`
+  - Cross-brand RAW decoding via `rawler`: `.arw`, `.cr2`, `.cr3`, `.nef`, `.raf`, `.dng`, `.orf`, `.rw2`, `.pef`, `.iiq` with White Balance (`AsShot`, `Auto`, `Daylight`) & ICC profiles (`sRGB`, `Display P3`, `AdobeRGB`), outputting `.jpg`, `.png`, `.tiff` (8/16-bit), `.webp`, `.avif`, `.jxl`, `.heic`
+  - Instant RAW gallery preview via `unpack_thumb` (`jpeg_preview` / `thumbnail_image`) without full demosaicing
+  - Exiv2 (`rexiv2`) metadata inspector & privacy stripper (zero GPL ExifTool): bit-perfect lossless JPEG APP1/APP13/COM surgery + tag whitelist (`-Copyright`, `-CreateDate`)
+  - Tauri custom async URI protocol (`lancea-preview://`) for zero-IPC-bottleneck local image streaming
+  - Reusable GSAP-animated `BeforeAfterSlider.svelte` for Photography, Web, and AI
+
+## Registered Crates (Task 1 – Task 3)
 - Core: `tauri`, `tauri-plugin-store`, `tauri-plugin-dialog`, `tokio`, `tokio-util`, `async-trait`, `serde`, `serde_json`, `thiserror`, `uuid`
 - Web Image & Vector: `libvips` (`libheif`, `libjxl`, `libwebp`), `oxipng`, `imagequant` (pngquant), `png`, `mozjpeg`, `vtracer`, `resvg`, `base64`
+- Photography RAW & Metadata: `rawler`, `rexiv2` (Exiv2 — no GPL ExifTool)

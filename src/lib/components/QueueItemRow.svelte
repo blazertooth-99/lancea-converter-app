@@ -8,7 +8,8 @@
 		AlertTriangle,
 		Ban,
 		Loader2,
-		ArrowRight
+		ArrowRight,
+		Columns2
 	} from 'lucide-svelte';
 	import { formatBytes, formatJobError, type BatchQueueItem } from '$lib/types/job';
 
@@ -17,9 +18,10 @@
 		onCancel: (jobId: string) => void;
 		onRetry: (jobId: string) => void;
 		onRemove: (jobId: string) => void;
+		onCompare?: (item: BatchQueueItem) => void;
 	}
 
-	let { item, onCancel, onRetry, onRemove }: Props = $props();
+	let { item, onCancel, onRetry, onRemove, onCompare }: Props = $props();
 
 	let rowEl: HTMLDivElement | undefined = $state();
 
@@ -135,6 +137,18 @@
 					Batal
 				</button>
 			{:else}
+				{#if item.status === 'completed' && onCompare && item.category !== 'doc'}
+					<button
+						type="button"
+						onclick={() => onCompare(item)}
+						aria-label="Bandingkan sebelum dan sesudah {item.fileName}"
+						title="Before / After Preview"
+						class="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:border-emerald-500/50 hover:text-emerald-300 focus-visible:ring-1 focus-visible:ring-emerald-500 focus-visible:outline-none"
+					>
+						<Columns2 class="h-3 w-3" />
+						Bandingkan
+					</button>
+				{/if}
 				{#if item.status === 'failed' || item.status === 'cancelled'}
 					<button
 						type="button"

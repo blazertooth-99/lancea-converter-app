@@ -7,13 +7,16 @@
 	import DropZone from '$lib/components/DropZone.svelte';
 	import QueueItemRow from '$lib/components/QueueItemRow.svelte';
 	import SavingsBar from '$lib/components/SavingsBar.svelte';
+	import BeforeAfterSlider from '$lib/components/BeforeAfterSlider.svelte';
 	import WebToolsPanel from '$lib/features/web/WebToolsPanel.svelte';
+	import PhotoToolsPanel from '$lib/features/photo/PhotoToolsPanel.svelte';
 	import { queueStore } from '$lib/stores/queue.svelte';
-	import { isDesktopRuntime } from '$lib/ipc/converter';
-	import type { CategoryId, CompressionMode } from '$lib/types/job';
+	import { buildPreviewUrl, isDesktopRuntime } from '$lib/ipc/converter';
+	import type { BatchQueueItem, CategoryId, CompressionMode } from '$lib/types/job';
 
 	let isDragOver = $state(false);
 	let workspaceEl: HTMLElement | undefined = $state();
+	let comparingItem = $state<BatchQueueItem | null>(null);
 
 	let currentModeKind = $derived(queueStore.preferences.defaultCompressionMode.mode);
 	let qualityValue = $derived(
@@ -93,6 +96,10 @@
 
 			if (event.key === 'Escape') {
 				isDragOver = false;
+				if (comparingItem) {
+					comparingItem = null;
+					return;
+				}
 				if (queueStore.runningCount > 0) {
 					void queueStore.cancelAll();
 				}
@@ -364,6 +371,12 @@
 					isDesktop={queueStore.isDesktop}
 					onChangeOptions={(next) => queueStore.setWebOptions(next)}
 				/>
+			{:else if queueStore.activeCategory === 'photo'}
+				<PhotoToolsPanel
+					options={queueStore.photoOptions}
+					isDesktop={queueStore.isDesktop}
+					onChangeOptions={(next) => queueStore.setPhotoOptions(next)}
+				/>
 			{/if}
 
 			{#if queueStore.items.length > 0}
@@ -380,6 +393,7 @@
 								onCancel={(id) => void queueStore.cancelItem(id)}
 								onRetry={(id) => void queueStore.retryItem(id)}
 								onRemove={(id) => queueStore.removeItem(id)}
+								onCompare={(target) => (comparingItem = target)}
 							/>
 						{/each}
 					</div>
@@ -401,4 +415,17 @@
 			onClearFinished={() => queueStore.clearFinished()}
 		/>
 	</div>
+
+	{#if comparingItem}
+		<BeforeAfterSlider
+			title={comparingItem.fileName}
+			beforeSrc={buildPreviewUrl(comparingItem.inputPath, 'full')}
+			afterSrc={buildPreviewUrl(comparingItem.outputPath, 'full')}
+			beforeLabel="Asli ({comparingItem.extension.toUpperCase()})"
+			afterLabel="Hasil ({comparingItem.targetFormat.toUpperCase()})"
+			beforeBytes={comparingItem.inputBytes}
+			afterBytes={comparingItem.outputBytes}
+			onClose={() => (comparingItem = null)}
+		/>
+	{/if}
 </div>

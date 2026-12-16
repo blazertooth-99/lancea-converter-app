@@ -7,7 +7,10 @@ import type {
 	JobError,
 	JobProgressEvent,
 	JobRequest,
+	MetadataSummary,
 	PoolStats,
+	PrivacyStripRequest,
+	PrivacyStripResult,
 	SrcsetPackRequest,
 	SrcsetPackResult,
 	ThumbnailResult
@@ -132,6 +135,42 @@ export async function generateWebIconPack(request: IconPackRequest): Promise<Ico
 		} satisfies JobError;
 	}
 	return invoke<IconPackResult>('generate_web_icon_pack', { request });
+}
+
+/**
+ * Builds a local image preview URL served by Tauri's custom async URI protocol
+ * (`lancea-preview://`) without transferring raw bytes through `invoke()`.
+ */
+export function buildPreviewUrl(localPath: string, mode: 'full' | 'thumb' = 'full'): string {
+	const encoded = encodeURIComponent(localPath);
+	const isWindows =
+		typeof navigator !== 'undefined' && /windows/i.test(navigator.userAgent);
+	const base = isWindows
+		? 'http://lancea-preview.localhost/file'
+		: 'lancea-preview://localhost/file';
+	return `${base}?path=${encoded}&mode=${mode}`;
+}
+
+export async function inspectMetadata(inputPath: string): Promise<MetadataSummary> {
+	if (!isTauri()) {
+		throw {
+			code: 'engineFailure',
+			detail: 'Tauri desktop runtime is required to inspect EXIF/IPTC/XMP metadata.'
+		} satisfies JobError;
+	}
+	return invoke<MetadataSummary>('inspect_metadata', { inputPath });
+}
+
+export async function stripMetadataPrivacy(
+	request: PrivacyStripRequest
+): Promise<PrivacyStripResult> {
+	if (!isTauri()) {
+		throw {
+			code: 'engineFailure',
+			detail: 'Tauri desktop runtime is required to strip image metadata.'
+		} satisfies JobError;
+	}
+	return invoke<PrivacyStripResult>('strip_metadata_privacy', { request });
 }
 
 export function deriveOutputPath(
