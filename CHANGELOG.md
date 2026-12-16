@@ -4,6 +4,16 @@ All notable changes to **Lancea Converter** will be documented in this file.
 
 ## [Unreleased]
 
+### Added — Task 5 (Offline AI Model Manager, Background Removal & Upscaler)
+- Added `.agent/skills/skill-ai-onnx.md` documenting `ort` EP priority, `ORT_STRATEGY=system`, mandatory SHA-256 verification, commercial-safe (`MIT`/`Apache-2.0`) model policy, and VRAM-safe upscaler tiling.
+- Implemented `src-tauri/src/engines/ai/` (`AiStudioEngine` running strictly on `gpu_ai_pool` concurrency 1):
+  - `models.rs`: Offline Model Manager with one-time streaming download (`tauri::ipc::Channel`), mandatory SHA-256 digest verification, and curated commercial-safe models (`IS-Net` Apache-2.0, `BiRefNet-general-lite` MIT, `BiRefNet v1` MIT, `BEN2_Base` MIT) plus unit tests.
+  - `runtime.rs`: `ort` (`ORT_STRATEGY=system`) Execution Provider priority chain (`DirectML -> CUDA -> CPU` on Windows, `CoreML MLProgram -> CPU` on macOS, `CUDA -> OpenVINO -> MIGraphX -> CPU` on Linux).
+  - `bg_remove.rs`: 100% offline ONNX Background Removal supporting `.jpg`, `.png`, `.webp`, `.heic`, `.tiff`, and camera RAW (via Task 3 `rawler` pre-decode).
+  - `canvas.rs`: Smart Canvas post-cutout engine supporting transparent RGBA `.png`/`.webp`, solid color, passport red/blue, linear gradient, custom background image, auto-trim transparent margins, padding, and corner radius.
+  - `upscaler.rs`: Optional `realesrgan-ncnn-vulkan` sidecar integration for 2x/4x upscaling & restoration with mandatory VRAM-safe tiling (`-t 64..=512`, default `256`) and zero-zombie cancellation.
+- Added `src/lib/features/ai/AiStudioPanel.svelte` with Offline Model Manager UI, Smart Canvas controls wired to `BeforeAfterSlider.svelte`, and Real-ESRGAN 2x/4x upscaler settings.
+
 ### Added — Task 4 (Video & Audio Engine with GPU HWAccel Auto-Fallback)
 - Added `.agent/skills/skill-ffmpeg-gpu.md` documenting sidecar `externalBin`, HWAccel probing, mandatory `-hwaccel_output_format` for GPU filters, CRF 0 & H.264 10-bit prohibitions, and LGPL compliance.
 - Configured `bundle.externalBin: ["binaries/ffmpeg"]` in `src-tauri/tauri.conf.json`, added `src-tauri/binaries/.gitkeep`, and updated `.gitignore` so raw FFmpeg binaries are never staged.

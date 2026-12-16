@@ -156,6 +156,117 @@ export interface VideoEngineOptions {
 	forceCpu: boolean;
 }
 
+export type AiModelTier = 'fastCpu' | 'studioGpu';
+export type AiTaskKind = 'bgRemove' | 'upscale';
+export type BgRemovePreset = 'fastCpu' | 'studioGpu';
+export type UpscaleFactor = '2' | '4';
+
+export interface AiModelManifestEntry {
+	id: string;
+	name: string;
+	tier: AiModelTier;
+	license: string;
+	inputSize: number;
+	sizeBytes: number;
+	sha256: string;
+	downloadUrl: string;
+	description: string;
+}
+
+export interface AiModelStatus {
+	manifest: AiModelManifestEntry;
+	installed: boolean;
+	verified: boolean;
+	localPath: string | null;
+	localBytes: number;
+}
+
+export type ModelDownloadEvent =
+	| { event: 'started'; data: { modelId: string; totalBytes: number } }
+	| {
+			event: 'progress';
+			data: {
+				modelId: string;
+				downloadedBytes: number;
+				totalBytes: number;
+				percent: number;
+				stage: string;
+			};
+	  }
+	| { event: 'verifying'; data: { modelId: string } }
+	| { event: 'completed'; data: { status: AiModelStatus } }
+	| { event: 'failed'; data: { modelId: string; error: JobError } };
+
+export interface OrtEpStatus {
+	provider: string;
+	label: string;
+	priority: number;
+}
+
+export interface OrtRuntimeReport {
+	ortStrategy: string;
+	targetOs: string;
+	gpuPoolConcurrency: number;
+	epPriorityChain: OrtEpStatus[];
+}
+
+export interface UpscalerSidecarReport {
+	available: boolean;
+	binaryPath: string | null;
+	defaultTileSize: number;
+}
+
+export interface AiRuntimeReport {
+	ort: OrtRuntimeReport;
+	upscaler: UpscalerSidecarReport;
+	modelsDir: string;
+}
+
+export type CanvasBackground =
+	| { kind: 'transparent' }
+	| { kind: 'solid'; hex: string }
+	| { kind: 'passportRed' }
+	| { kind: 'passportBlue' }
+	| { kind: 'gradient'; startHex: string; endHex: string; angleDeg: number }
+	| { kind: 'customImage'; path: string };
+
+export interface SmartCanvasOptions {
+	background: CanvasBackground;
+	autoTrim: boolean;
+	paddingPx: number;
+	cornerRadiusPx: number;
+}
+
+export interface SmartCanvasRequest {
+	inputPath: string;
+	outputPath: string;
+	targetFormat: string;
+	canvas: SmartCanvasOptions;
+}
+
+export interface SmartCanvasResult {
+	inputPath: string;
+	outputPath: string;
+	width: number;
+	height: number;
+	outputBytes: number;
+}
+
+export interface AiJobOptions {
+	task: AiTaskKind;
+	bgRemove: {
+		preset: BgRemovePreset;
+		modelId: string;
+		canvas: SmartCanvasOptions;
+	};
+	upscale: {
+		scale: UpscaleFactor;
+		modelName: string;
+		tileSize: number;
+		customBinaryPath: string;
+	};
+}
+
 export interface MetadataTagEntry {
 	key: string;
 	value: string;

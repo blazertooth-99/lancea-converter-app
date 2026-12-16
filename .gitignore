@@ -4,6 +4,10 @@ build/
 src-tauri/target/
 src-tauri/binaries/*
 !src-tauri/binaries/.gitkeep
+*.onnx
+*.param
+*.bin
+src-tauri/models/
 *.log
 .DS_Store
 Thumbs.db

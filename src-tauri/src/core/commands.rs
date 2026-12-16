@@ -1,5 +1,10 @@
 use crate::core::job::{JobError, JobProgressEvent, JobRequest};
 use crate::core::pool::{JobManager, PoolStats};
+use crate::engines::ai::canvas::{apply_smart_canvas_sync, SmartCanvasRequest, SmartCanvasResult};
+use crate::engines::ai::models::{
+    delete_model, download_model, list_models_status, AiModelStatus, ModelDownloadEvent,
+};
+use crate::engines::ai::{get_ai_runtime_report, AiRuntimeReport};
 use crate::engines::image::{
     generate_icon_pack_sync, generate_srcset_pack_sync, generate_thumbnail_sync, IconPackRequest,
     IconPackResult, SrcsetPackRequest, SrcsetPackResult, ThumbnailResult,
@@ -194,4 +199,40 @@ pub async fn probe_video_hardware(
     force_refresh: Option<bool>,
 ) -> Result<VideoHardwareReport, JobError> {
     Ok(probe_hardware_acceleration(custom_ffmpeg_path, force_refresh.unwrap_or(false)).await)
+}
+
+#[tauri::command]
+pub async fn list_ai_models() -> Result<Vec<AiModelStatus>, JobError> {
+    Ok(list_models_status().await)
+}
+
+#[tauri::command]
+pub async fn download_ai_model(
+    model_id: String,
+    on_event: Channel<ModelDownloadEvent>,
+) -> Result<AiModelStatus, JobError> {
+    download_model(&model_id, &on_event).await
+}
+
+#[tauri::command]
+pub async fn delete_ai_model(model_id: String) -> Result<bool, JobError> {
+    delete_model(&model_id).await
+}
+
+#[tauri::command]
+pub async fn get_ai_runtime_info(
+    custom_upscaler_path: Option<String>,
+) -> Result<AiRuntimeReport, JobError> {
+    Ok(get_ai_runtime_report(custom_upscaler_path.as_deref()))
+}
+
+#[tauri::command]
+pub async fn apply_smart_canvas(
+    request: SmartCanvasRequest,
+) -> Result<SmartCanvasResult, JobError> {
+    tokio::task::spawn_blocking(move || apply_smart_canvas_sync(&request))
+        .await
+        .map_err(|err| JobError::EngineFailure {
+            detail: format!("Smart Canvas worker panicked: {err}"),
+        })?
 }

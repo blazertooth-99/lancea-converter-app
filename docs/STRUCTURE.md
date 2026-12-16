@@ -4,6 +4,7 @@
 lancea-converter-app/
 ├── .agent/
 │   └── skills/
+│       ├── skill-ai-onnx.md
 │       ├── skill-antislop.md
 │       ├── skill-caveman.md
 │       ├── skill-ffmpeg-gpu.md
@@ -27,7 +28,9 @@ lancea-converter-app/
 │   │   │   ├── SavingsBar.svelte
 │   │   │   └── Sidebar.svelte
 │   │   ├── features/
-│   │   │   ├── ai/index.ts
+│   │   │   ├── ai/
+│   │   │   │   ├── index.ts
+│   │   │   │   └── AiStudioPanel.svelte
 │   │   │   ├── doc/index.ts
 │   │   │   ├── photo/
 │   │   │   │   ├── index.ts
@@ -69,7 +72,14 @@ lancea-converter-app/
 │       │   ├── pool.rs             # Adaptive cpu_pool + 1x gpu_ai_pool
 │       │   └── preview_protocol.rs # Custom async URI protocol (lancea-preview://)
 │       └── engines/
-│           ├── mod.rs              # Engine registry (Video -> RAW -> Vector -> WebImage -> Baseline)
+│           ├── mod.rs              # Engine registry (AI -> Video -> RAW -> Vector -> WebImage -> Baseline)
+│           ├── ai/
+│           │   ├── mod.rs          # AiStudioEngine (gpu_ai_pool concurrency 1)
+│           │   ├── models.rs       # Offline ONNX model manager (MIT/Apache-2.0 + SHA-256)
+│           │   ├── runtime.rs      # ort EP priority (DirectML/CUDA/CoreML/OpenVINO/MIGraphX/CPU)
+│           │   ├── bg_remove.rs    # Background removal + RAW/HEIC pre-decode
+│           │   ├── canvas.rs       # Smart Canvas (solid/passport/gradient/image, auto-trim, padding, radius)
+│           │   └── upscaler.rs     # Optional realesrgan-ncnn-vulkan 2x/4x with VRAM-safe tiling
 │           ├── image.rs            # libvips, oxipng, imagequant, mozjpeg, guardrail, srcset, icons
 │           ├── metadata.rs         # Exiv2 inspector & lossless JPEG APP1 privacy surgery
 │           ├── raw.rs              # rawler cross-brand RAW decoder, WB/ICC, 16-bit TIFF, unpack_thumb

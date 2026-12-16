@@ -1,6 +1,8 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import type {
+	AiModelStatus,
+	AiRuntimeReport,
 	FileProbe,
 	IconPackRequest,
 	IconPackResult,
@@ -8,9 +10,12 @@ import type {
 	JobProgressEvent,
 	JobRequest,
 	MetadataSummary,
+	ModelDownloadEvent,
 	PoolStats,
 	PrivacyStripRequest,
 	PrivacyStripResult,
+	SmartCanvasRequest,
+	SmartCanvasResult,
 	SrcsetPackRequest,
 	SrcsetPackResult,
 	ThumbnailResult,
@@ -183,6 +188,53 @@ export async function probeVideoHardware(
 		customFfmpegPath: customFfmpegPath && customFfmpegPath.trim().length > 0 ? customFfmpegPath.trim() : null,
 		forceRefresh
 	});
+}
+
+export async function listAiModels(): Promise<AiModelStatus[]> {
+	if (!isTauri()) return [];
+	return invoke<AiModelStatus[]>('list_ai_models');
+}
+
+export async function downloadAiModel(
+	modelId: string,
+	onEvent: (event: ModelDownloadEvent) => void
+): Promise<AiModelStatus> {
+	if (!isTauri()) {
+		throw {
+			code: 'engineFailure',
+			detail: 'Tauri desktop runtime is required to download and verify offline ONNX models.'
+		} satisfies JobError;
+	}
+	const channel = new Channel<ModelDownloadEvent>();
+	channel.onmessage = onEvent;
+	return invoke<AiModelStatus>('download_ai_model', { modelId, onEvent: channel });
+}
+
+export async function deleteAiModel(modelId: string): Promise<boolean> {
+	if (!isTauri()) return false;
+	return invoke<boolean>('delete_ai_model', { modelId });
+}
+
+export async function getAiRuntimeInfo(
+	customUpscalerPath?: string | null
+): Promise<AiRuntimeReport | null> {
+	if (!isTauri()) return null;
+	return invoke<AiRuntimeReport>('get_ai_runtime_info', {
+		customUpscalerPath:
+			customUpscalerPath && customUpscalerPath.trim().length > 0
+				? customUpscalerPath.trim()
+				: null
+	});
+}
+
+export async function applySmartCanvas(request: SmartCanvasRequest): Promise<SmartCanvasResult> {
+	if (!isTauri()) {
+		throw {
+			code: 'engineFailure',
+			detail: 'Tauri desktop runtime is required to export Smart Canvas.'
+		} satisfies JobError;
+	}
+	return invoke<SmartCanvasResult>('apply_smart_canvas', { request });
 }
 
 export function deriveOutputPath(

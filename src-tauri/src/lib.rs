@@ -2,9 +2,10 @@ pub mod core;
 pub mod engines;
 
 use crate::core::commands::{
-    cancel_all_jobs, cancel_job, generate_srcset_pack, generate_thumbnail, generate_web_icon_pack,
-    get_pool_stats, inspect_files, inspect_metadata, probe_video_hardware, strip_metadata_privacy,
-    submit_job,
+    apply_smart_canvas, cancel_all_jobs, cancel_job, delete_ai_model, download_ai_model,
+    generate_srcset_pack, generate_thumbnail, generate_web_icon_pack, get_ai_runtime_info,
+    get_pool_stats, inspect_files, inspect_metadata, list_ai_models, probe_video_hardware,
+    strip_metadata_privacy, submit_job,
 };
 use crate::core::pool::JobManager;
 use crate::core::preview_protocol::{handle_preview_request, PREVIEW_PROTOCOL_SCHEME};
@@ -42,7 +43,12 @@ pub fn run() {
             generate_web_icon_pack,
             inspect_metadata,
             strip_metadata_privacy,
-            probe_video_hardware
+            probe_video_hardware,
+            list_ai_models,
+            download_ai_model,
+            delete_ai_model,
+            get_ai_runtime_info,
+            apply_smart_canvas
         ])
         .run(tauri::generate_context!())
         .expect("error while running Lancea Converter Tauri application");

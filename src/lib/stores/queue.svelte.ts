@@ -9,9 +9,11 @@ import {
 	cancelJob,
 	deriveOutputPath,
 	generateThumbnail,
+	getAiRuntimeInfo,
 	getPoolStats,
 	inspectFiles,
 	isDesktopRuntime,
+	listAiModels,
 	pickInputFiles,
 	probeVideoHardware,
 	submitJob
@@ -29,6 +31,9 @@ import {
 } from '$lib/storage/preferences';
 import {
 	formatJobError,
+	type AiJobOptions,
+	type AiModelStatus,
+	type AiRuntimeReport,
 	type AppPreferences,
 	type BatchQueueItem,
 	type CategoryId,
@@ -93,6 +98,27 @@ class BatchQueueStore {
 		forceCpu: false
 	});
 	videoHardware = $state<VideoHardwareReport | null>(null);
+	aiOptions = $state<AiJobOptions>({
+		task: 'bgRemove',
+		bgRemove: {
+			preset: 'fastCpu',
+			modelId: 'isnet-general',
+			canvas: {
+				background: { kind: 'transparent' },
+				autoTrim: false,
+				paddingPx: 0,
+				cornerRadiusPx: 0
+			}
+		},
+		upscale: {
+			scale: '4',
+			modelName: 'realesrgan-x4plus',
+			tileSize: 256,
+			customBinaryPath: ''
+		}
+	});
+	aiModels = $state<AiModelStatus[]>([]);
+	aiRuntime = $state<AiRuntimeReport | null>(null);
 
 	activeCategory = $derived<CategoryId>(this.preferences.activeCategory);
 	activeFeature = $derived<FeatureDomainConfig>(CATEGORY_MAP[this.activeCategory]);
@@ -140,6 +166,16 @@ class BatchQueueStore {
 		this.poolStats = stats;
 		this.isHydrated = true;
 		void this.refreshVideoHardware(false);
+		void this.refreshAiState();
+	}
+
+	async refreshAiState(): Promise<void> {
+		const [models, runtime] = await Promise.all([
+			listAiModels().catch(() => []),
+			getAiRuntimeInfo(this.aiOptions.upscale.customBinaryPath || null).catch(() => null)
+		]);
+		this.aiModels = models;
+		this.aiRuntime = runtime;
 	}
 
 	async refreshVideoHardware(forceRefresh = false): Promise<void> {
@@ -194,6 +230,15 @@ class BatchQueueStore {
 		this.videoOptions = next;
 		if (pathChanged) {
 			void this.refreshVideoHardware(true);
+		}
+	}
+
+	setAiOptions(next: AiJobOptions): void {
+		const pathChanged =
+			next.upscale.customBinaryPath !== this.aiOptions.upscale.customBinaryPath;
+		this.aiOptions = next;
+		if (pathChanged) {
+			void this.refreshAiState();
 		}
 	}
 
@@ -362,7 +407,15 @@ class BatchQueueStore {
 											...this.videoOptions,
 											customFfmpegPath: this.videoOptions.customFfmpegPath || null
 										}
-									: undefined
+									: item.category === 'ai'
+										? {
+												...this.aiOptions,
+												upscale: {
+													...this.aiOptions.upscale,
+													customBinaryPath: this.aiOptions.upscale.customBinaryPath || null
+												}
+											}
+										: undefined
 				},
 				(event) => this.handleProgressEvent(event)
 			);

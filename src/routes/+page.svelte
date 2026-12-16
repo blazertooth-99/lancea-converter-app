@@ -11,6 +11,7 @@
 	import WebToolsPanel from '$lib/features/web/WebToolsPanel.svelte';
 	import PhotoToolsPanel from '$lib/features/photo/PhotoToolsPanel.svelte';
 	import VideoToolsPanel from '$lib/features/video/VideoToolsPanel.svelte';
+	import AiStudioPanel from '$lib/features/ai/AiStudioPanel.svelte';
 	import { queueStore } from '$lib/stores/queue.svelte';
 	import { buildPreviewUrl, isDesktopRuntime } from '$lib/ipc/converter';
 	import type { BatchQueueItem, CategoryId, CompressionMode } from '$lib/types/job';
@@ -425,6 +426,20 @@
 					isDesktop={queueStore.isDesktop}
 					onChangeOptions={(next) => queueStore.setVideoOptions(next)}
 					onRefreshHardware={(force) => queueStore.refreshVideoHardware(force)}
+				/>
+			{:else if queueStore.activeCategory === 'ai'}
+				<AiStudioPanel
+					options={queueStore.aiOptions}
+					models={queueStore.aiModels}
+					runtime={queueStore.aiRuntime}
+					completedAiItems={queueStore.items.filter(
+						(i) => i.category === 'ai' && i.status === 'completed'
+					)}
+					targetFormat={queueStore.activeTargetFormat}
+					isDesktop={queueStore.isDesktop}
+					onChangeOptions={(next) => queueStore.setAiOptions(next)}
+					onRefreshModels={() => queueStore.refreshAiState()}
+					onCompareItem={(target) => (comparingItem = target)}
 				/>
 			{/if}
 

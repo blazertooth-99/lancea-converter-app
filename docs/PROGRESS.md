@@ -49,8 +49,17 @@
   - Real-time FFmpeg `stderr` parser streaming percent, `fps`, and `ETA` over `tauri::ipc::Channel` (`JobProgressEvent::VideoProgress`), with immediate `kill()` + `wait()` reaping on cancellation (zero zombie processes)
   - `VideoToolsPanel.svelte` with live GPU fallback chain telemetry, codec/10-bit/GPU-filter/frame controls, and optional external FFmpeg path
 
-## Registered Crates (Task 1 – Task 4)
+- [x] **Task 5 — Offline AI Model Manager, Background Removal & Upscaler**
+  - `.agent/skills/skill-ai-onnx.md`
+  - Offline ONNX Model Manager (`engines/ai/models.rs`): one-time streaming download with `tauri::ipc::Channel` progress & mandatory SHA-256 verification before committing to local storage; 100% offline inference thereafter; strictly commercial-safe (`MIT` / `Apache-2.0`) manifest only
+  - `ort` (`ORT_STRATEGY=system`) serialized on `gpu_ai_pool` (concurrency 1) with OS-native EP priority: DirectML -> CUDA -> CPU (Windows), CoreML MLProgram -> CPU (macOS), CUDA -> OpenVINO -> MIGraphX -> CPU (Linux)
+  - Background Removal (`engines/ai/bg_remove.rs`) with 2 commercial-safe presets: Mode Cepat (`IS-Net` Apache-2.0, `BiRefNet-general-lite` MIT) and Mode Studio (`BiRefNet v1` MIT, `BEN2_Base` MIT), accepting `.jpg`, `.png`, `.webp`, `.heic`, `.tiff`, and camera RAW (via Task 3 `rawler` pre-decode)
+  - Smart Canvas (`engines/ai/canvas.rs` + `AiStudioPanel.svelte` + `BeforeAfterSlider.svelte`): transparent RGBA export, solid color, passport red/blue, linear gradient, custom background image, auto-trim transparent margins, padding, and corner radius
+  - Optional `realesrgan-ncnn-vulkan` sidecar (`engines/ai/upscaler.rs`) for 2x / 4x AI upscaling & restoration with mandatory VRAM-safe tiling (`-t 64..=512`, default `256`) and zero-zombie cancellation
+
+## Registered Crates (Task 1 – Task 5)
 - Core: `tauri`, `tauri-plugin-store`, `tauri-plugin-dialog`, `tokio`, `tokio-util`, `async-trait`, `serde`, `serde_json`, `thiserror`, `uuid`
 - Web Image & Vector: `libvips` (`libheif`, `libjxl`, `libwebp`), `oxipng`, `imagequant` (pngquant), `png`, `mozjpeg`, `vtracer`, `resvg`, `base64`
 - Photography RAW & Metadata: `rawler`, `rexiv2` (Exiv2 — no GPL ExifTool)
 - Video & Audio: FFmpeg LGPL sidecar (`externalBin`) / user-provided binary via `tokio::process::Command` (zero zombie reaping)
+- Offline AI Studio: `ort` (`ORT_STRATEGY=system`), `ndarray`, `sha2`, `reqwest` (`rustls-tls`, `stream`), `futures-util`, `image`, plus optional `realesrgan-ncnn-vulkan` sidecar

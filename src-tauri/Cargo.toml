@@ -38,3 +38,12 @@ base64 = "0.22"
 # Task 3: Photography RAW & Exiv2 Metadata Privacy (LGPL/MIT/Apache — zero GPL ExifTool)
 rawler = "0.7"
 rexiv2 = "0.10"
+
+# Task 5: Offline AI ONNX Runtime, SHA-256 Model Manager & Smart Canvas (MIT/Apache-2.0 models only)
+# Use ORT_STRATEGY=system with dynamic ONNX Runtime loading.
+ort = { version = "2.0.0-rc.9", default-features = false, features = ["load-dynamic", "ndarray"] }
+ndarray = "0.16"
+sha2 = "0.10"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+futures-util = "0.3"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "tiff"] }

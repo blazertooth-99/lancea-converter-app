@@ -1,3 +1,4 @@
+pub mod ai;
 pub mod image;
 pub mod metadata;
 pub mod passthrough;
@@ -12,6 +13,7 @@ use std::sync::Arc;
 /// Specific domain engines are matched first before falling back to the streaming baseline.
 pub fn default_engines() -> Vec<Arc<dyn ConverterEngine>> {
     vec![
+        Arc::new(ai::AiStudioEngine),
         Arc::new(video::VideoAudioEngine),
         Arc::new(raw::RawPhotoEngine),
         Arc::new(vector::VectorEngine),
