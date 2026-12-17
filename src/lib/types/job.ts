@@ -331,6 +331,71 @@ export interface PrivacyStripResult {
 	losslessApp1Surgery: boolean;
 }
 
+export interface FontCheckResult {
+	installed: string[];
+	missing: string[];
+	allPresent: boolean;
+	warning: string | null;
+}
+
+export interface DocEnvironmentStatus {
+	libreofficePath: string | null;
+	typstPath: string | null;
+	pdfiumAvailable: boolean;
+	tableSidecarAvailable: boolean;
+	tableSidecarBackends: string[];
+	fonts: FontCheckResult;
+}
+
+export type TableExtractorBackend = 'pdfplumber' | 'docling';
+
+export interface TableExtractRequest {
+	inputPath: string;
+	outputPath: string;
+	format: 'xlsx' | 'csv';
+	backend?: TableExtractorBackend;
+	pages?: string;
+}
+
+export interface TableExtractResult {
+	inputPath: string;
+	outputPath: string;
+	backend: TableExtractorBackend;
+	format: string;
+	outputBytes: number;
+	durationMs: number;
+}
+
+export type OcrEngineKind = 'tesseract' | 'rapidOcr';
+export type OcrOutputFormat = 'searchablePdf' | 'txt' | 'md';
+
+export interface OcrRequest {
+	inputPath: string;
+	outputPath: string;
+	engine?: OcrEngineKind;
+	outputFormat?: OcrOutputFormat;
+	languages?: string;
+	rapidocrModelDir?: string;
+}
+
+export interface OcrResult {
+	inputPath: string;
+	outputPath: string;
+	engine: OcrEngineKind;
+	outputFormat: OcrOutputFormat;
+	extractedChars: number;
+	previewText: string;
+	outputBytes: number;
+	durationMs: number;
+}
+
+export interface OcrEnvironmentStatus {
+	tesseractPath: string | null;
+	rapidocrOrtReady: boolean;
+	rapidocrModelsPresent: boolean;
+	defaultLanguages: string;
+}
+
 export interface ThumbnailResult {
 	inputPath: string;
 	dataUrl: string;

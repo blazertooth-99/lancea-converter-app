@@ -10,6 +10,7 @@ lancea-converter-app/
 │       ├── skill-ffmpeg-gpu.md
 │       ├── skill-gsap.md
 │       ├── skill-image-web.md
+│       ├── skill-office-ocr.md
 │       ├── skill-pdf-offline.md
 │       ├── skill-raw-metadata.md
 │       ├── skill-tauri.md
@@ -34,6 +35,7 @@ lancea-converter-app/
 │   │   │   │   └── AiStudioPanel.svelte
 │   │   │   ├── doc/
 │   │   │   │   ├── index.ts
+│   │   │   │   ├── DocToolsPanel.svelte
 │   │   │   │   └── pdf-editor/
 │   │   │   │       ├── offline-config.ts
 │   │   │   │       ├── OfflinePdfEditor.svelte
@@ -80,7 +82,7 @@ lancea-converter-app/
 │       │   ├── pool.rs             # Adaptive cpu_pool + 1x gpu_ai_pool
 │       │   └── preview_protocol.rs # Custom async URI protocol (lancea-preview://)
 │       └── engines/
-│           ├── mod.rs              # Engine registry (AI -> Video -> RAW -> Vector -> WebImage -> Baseline)
+│           ├── mod.rs              # Engine registry (AI -> PDF -> Video -> RAW -> Vector -> WebImage -> OfficeDoc -> Baseline)
 │           ├── ai/
 │           │   ├── mod.rs          # AiStudioEngine (gpu_ai_pool concurrency 1)
 │           │   ├── models.rs       # Offline ONNX model manager (MIT/Apache-2.0 + SHA-256)
@@ -88,8 +90,10 @@ lancea-converter-app/
 │           │   ├── bg_remove.rs    # Background removal + RAW/HEIC pre-decode
 │           │   ├── canvas.rs       # Smart Canvas (solid/passport/gradient/image, auto-trim, padding, radius)
 │           │   └── upscaler.rs     # Optional realesrgan-ncnn-vulkan 2x/4x with VRAM-safe tiling
+│           ├── doc.rs              # LibreOffice Headless (isolated profile + timeout), Typst MD->PDF, Table sidecar
 │           ├── image.rs            # libvips, oxipng, imagequant, mozjpeg, guardrail, srcset, icons
 │           ├── metadata.rs         # Exiv2 inspector & lossless JPEG APP1 privacy surgery
+│           ├── ocr.rs              # Dual Offline OCR (Tesseract ind+eng & RapidOCR via ort)
 │           ├── pdf.rs              # QPDF/pdfcpu toolkit (merge/split/rotate/AES/linearize) & 2-layer compression
 │           ├── raw.rs              # rawler cross-brand RAW decoder, WB/ICC, 16-bit TIFF, unpack_thumb
 │           ├── vector.rs           # vtracer (Raster -> SVG) & resvg (SVG -> HiDPI Raster)

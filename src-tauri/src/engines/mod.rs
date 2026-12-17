@@ -1,6 +1,8 @@
 pub mod ai;
+pub mod doc;
 pub mod image;
 pub mod metadata;
+pub mod ocr;
 pub mod passthrough;
 pub mod pdf;
 pub mod raw;
@@ -20,6 +22,7 @@ pub fn default_engines() -> Vec<Arc<dyn ConverterEngine>> {
         Arc::new(raw::RawPhotoEngine),
         Arc::new(vector::VectorEngine),
         Arc::new(image::WebImageEngine),
+        Arc::new(doc::OfficeDocEngine),
         Arc::new(passthrough::StreamingBaselineEngine),
     ]
 }

@@ -5,6 +5,10 @@ use crate::engines::ai::models::{
     delete_model, download_model, list_models_status, AiModelStatus, ModelDownloadEvent,
 };
 use crate::engines::ai::{get_ai_runtime_report, AiRuntimeReport};
+use crate::engines::doc::{
+    extract_pdf_tables, inspect_doc_environment, DocEnvironmentStatus, TableExtractRequest,
+    TableExtractResult,
+};
 use crate::engines::image::{
     generate_icon_pack_sync, generate_srcset_pack_sync, generate_thumbnail_sync, IconPackRequest,
     IconPackResult, SrcsetPackRequest, SrcsetPackResult, ThumbnailResult,
@@ -12,6 +16,9 @@ use crate::engines::image::{
 use crate::engines::metadata::{
     inspect_metadata_sync, strip_metadata_sync, MetadataSummary, PrivacyStripRequest,
     PrivacyStripResult,
+};
+use crate::engines::ocr::{
+    inspect_ocr_environment, run_offline_ocr, OcrEnvironmentStatus, OcrRequest, OcrResult,
 };
 use crate::engines::pdf::{
     pdf_decrypt, pdf_encrypt, pdf_linearize, pdf_merge, pdf_rotate, pdf_split, probe_pdf_tools,
@@ -283,4 +290,42 @@ pub async fn pdf_linearize_file(
     request: PdfLinearizeRequest,
 ) -> Result<PdfToolkitOpResult, JobError> {
     pdf_linearize(request).await
+}
+
+#[tauri::command]
+pub async fn get_doc_environment(
+    portable_libreoffice_path: Option<String>,
+) -> Result<DocEnvironmentStatus, JobError> {
+    tokio::task::spawn_blocking(move || {
+        inspect_doc_environment(portable_libreoffice_path.as_deref().map(Path::new))
+    })
+    .await
+    .map_err(|err| JobError::EngineFailure {
+        detail: format!("Doc environment check panicked: {err}"),
+    })
+}
+
+#[tauri::command]
+pub async fn get_ocr_environment(
+    rapidocr_model_dir: Option<String>,
+) -> Result<OcrEnvironmentStatus, JobError> {
+    tokio::task::spawn_blocking(move || {
+        inspect_ocr_environment(rapidocr_model_dir.as_deref().map(Path::new))
+    })
+    .await
+    .map_err(|err| JobError::EngineFailure {
+        detail: format!("OCR environment check panicked: {err}"),
+    })
+}
+
+#[tauri::command]
+pub async fn run_ocr(request: OcrRequest) -> Result<OcrResult, JobError> {
+    run_offline_ocr(request).await
+}
+
+#[tauri::command]
+pub async fn extract_tables_from_pdf(
+    request: TableExtractRequest,
+) -> Result<TableExtractResult, JobError> {
+    extract_pdf_tables(request).await
 }

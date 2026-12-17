@@ -64,10 +64,20 @@
   - QPDF / pdfcpu (Apache-2.0) sidecar toolkit (`src-tauri/src/engines/pdf.rs`): Merge, Split (page ranges), Rotate (`90°`/`180°`/`270°`), Encrypt/Decrypt AES-256, and Linearize (Fast Web View)
   - 2-Layer PDF Compression (`PdfDocumentEngine`): Layer 1 QPDF object-stream & flate optimization + Layer 2 `pdfcpu` internal image/resource optimization, with mandatory size guardrail (`already_optimal` preserves original file if output >= input)
 
-## Registered Crates & Packages (Task 1 – Task 6)
+- [x] **Task 7 — Office Converter, Typst, Dual Offline OCR & Table Extractor**
+  - `.agent/skills/skill-office-ocr.md`
+  - LibreOffice Headless orchestrator (`src-tauri/src/engines/doc.rs`) covering Word/Markup (`.docx`, `.doc`, `.odt`, `.rtf`, `.txt`, `.html`, `.pdf` <-> `.pdf`, `.docx`, `.odt`, `.rtf`, `.txt`, `.html`, `.epub`), Spreadsheets (`.xlsx`, `.xls`, `.ods`, `.csv`, `.tsv` -> `.pdf`, `.xlsx`, `.ods`, `.csv`), and Presentations (`.pptx`, `.ppt`, `.odp` -> `.pdf` & slide images `.png`/`.jpg`/`.webp`)
+  - Mandatory production safeguards: unique `-env:UserInstallation=file:///...` per process, strict `tokio` timeout + `kill()`, explicit output existence & non-empty verification, `--infilter=writer_pdf_import` for `.pdf` -> `.docx`, and metric-compatible font check (`Carlito`, `Caladea`, `Liberation`) with subtle UI warning
+  - Native Markdown (`.md`) -> `.pdf` via Typst (Apache-2.0) without Pandoc
+  - Dual Offline OCR (`src-tauri/src/engines/ocr.rs`): Tesseract (`ind+eng` clean scans) vs RapidOCR via `ort` (noisy/low-res scans) for Searchable PDF, `.txt`, and `.md`
+  - Optional MIT PDF Table Extractor sidecar interface (`pdfplumber` / `docling`) -> `.xlsx`/`.csv`
+  - Zero GPL/AGPL dependencies (no PyMuPDF, no pdf2docx, no Pandoc)
+
+## Registered Crates & Packages (Task 1 – Task 7)
 - Core: `tauri`, `tauri-plugin-store`, `tauri-plugin-dialog`, `tokio`, `tokio-util`, `async-trait`, `serde`, `serde_json`, `thiserror`, `uuid`
 - Web Image & Vector: `libvips` (`libheif`, `libjxl`, `libwebp`), `oxipng`, `imagequant` (pngquant), `png`, `mozjpeg`, `vtracer`, `resvg`, `base64`
 - Photography RAW & Metadata: `rawler`, `rexiv2` (Exiv2 — no GPL ExifTool)
 - Video & Audio: FFmpeg LGPL sidecar (`externalBin`) / user-provided binary via `tokio::process::Command` (zero zombie reaping)
 - Offline AI Studio: `ort` (`ORT_STRATEGY=system`), `ndarray`, `sha2`, `reqwest` (`rustls-tls`, `stream`), `futures-util`, `image`, plus optional `realesrgan-ncnn-vulkan` sidecar
 - Offline PDF Editor & Toolkit: `@embedpdf/viewer-svelte` (Apache-2.0 WASM), local `static/fonts/`, QPDF & `pdfcpu` sidecar (Apache-2.0)
+- Office, Typst & Offline OCR: `ort` (ONNX Runtime for RapidOCR), external/portable LibreOffice Headless (MPL-2.0), Typst (Apache-2.0), Tesseract (Apache-2.0), optional MIT `pdfplumber`/`docling` sidecar

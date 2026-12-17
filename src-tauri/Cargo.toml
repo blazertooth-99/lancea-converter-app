@@ -39,7 +39,7 @@ base64 = "0.22"
 rawler = "0.7"
 rexiv2 = "0.10"
 
-# Task 5: Offline AI ONNX Runtime, SHA-256 Model Manager & Smart Canvas (MIT/Apache-2.0 models only)
+# Task 5 & Task 7: Offline AI ONNX Runtime (RapidOCR + AI Studio), SHA-256 Model Manager & Smart Canvas (MIT/Apache-2.0 only)
 # Use ORT_STRATEGY=system with dynamic ONNX Runtime loading.
 ort = { version = "2.0.0-rc.9", default-features = false, features = ["load-dynamic", "ndarray"] }
 ndarray = "0.16"

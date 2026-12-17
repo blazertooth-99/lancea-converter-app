@@ -4,6 +4,16 @@ All notable changes to **Lancea Converter** will be documented in this file.
 
 ## [Unreleased]
 
+### Added — Task 7 (Office Converter, Typst, Dual Offline OCR & Table Extractor)
+- Added `.agent/skills/skill-office-ocr.md`.
+- Implemented `src-tauri/src/engines/doc.rs` (`OfficeDocEngine`):
+  - LibreOffice Headless orchestrator for Word/Markup, Spreadsheets, and Presentations (including slide -> image rendering) with unique per-process `-env:UserInstallation=file:///...`, strict timeout + `kill()`, explicit output existence/non-empty verification, `--infilter=writer_pdf_import` for `.pdf` -> `.docx`, and metric-compatible font check (`Carlito`, `Caladea`, `Liberation`).
+  - Native Markdown (`.md`) -> `.pdf` compilation via Typst (Apache-2.0) without Pandoc.
+  - Optional MIT PDF Table Extractor sidecar interface (`pdfplumber` / `docling`) -> `.xlsx`/`.csv`.
+  - Unit tests covering unique `-env:UserInstallation` isolation, `--infilter=writer_pdf_import`, Markdown -> Typst conversion, format routing, and timeout process termination.
+- Implemented `src-tauri/src/engines/ocr.rs` for Dual Offline OCR: Tesseract (`ind+eng` clean scans) vs RapidOCR via `ort` ONNX Runtime (noisy/low-res scans) supporting Searchable PDF, `.txt`, and `.md` output.
+- Added `src/lib/features/doc/DocToolsPanel.svelte` with metric font warning, runtime status badges, Dual OCR toggle, and PDF Table Extractor controls.
+
 ### Added — Task 6 (Offline Interactive PDF Editor & PDF Structure Toolkit)
 - Added `.agent/skills/skill-pdf-offline.md` documenting `@embedpdf/viewer-svelte` WASM, local `static/fonts/` bundling, strict offline CSP, incremental save, and QPDF/pdfcpu sidecar usage.
 - Embedded `@embedpdf/viewer-svelte` (Apache-2.0) in `src/lib/features/doc/pdf-editor/` (`OfflinePdfEditor.svelte`, `DocPdfPanel.svelte`, `offline-config.ts`) with free text, highlight, underline, ink/coloring, shapes, stamps, comments/sticky notes, signatures, and permanent redaction (rewrite mode).

@@ -3,6 +3,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import type {
 	AiModelStatus,
 	AiRuntimeReport,
+	DocEnvironmentStatus,
 	FileProbe,
 	IconPackRequest,
 	IconPackResult,
@@ -11,6 +12,9 @@ import type {
 	JobRequest,
 	MetadataSummary,
 	ModelDownloadEvent,
+	OcrEnvironmentStatus,
+	OcrRequest,
+	OcrResult,
 	PdfToolkitOpResult,
 	PdfToolkitReport,
 	PoolStats,
@@ -20,6 +24,8 @@ import type {
 	SmartCanvasResult,
 	SrcsetPackRequest,
 	SrcsetPackResult,
+	TableExtractRequest,
+	TableExtractResult,
 	ThumbnailResult,
 	VideoHardwareReport
 } from '$lib/types/job';
@@ -326,6 +332,46 @@ export async function pdfLinearizeFile(
 	return invoke<PdfToolkitOpResult>('pdf_linearize_file', {
 		request: { inputPath, outputPath, customQpdfPath: customQpdfPath?.trim() || null }
 	});
+}
+
+export async function getDocEnvironment(
+	portableLibreofficePath?: string
+): Promise<DocEnvironmentStatus | null> {
+	if (!isTauri()) return null;
+	return invoke<DocEnvironmentStatus>('get_doc_environment', {
+		portableLibreofficePath: portableLibreofficePath ?? null
+	});
+}
+
+export async function getOcrEnvironment(
+	rapidocrModelDir?: string
+): Promise<OcrEnvironmentStatus | null> {
+	if (!isTauri()) return null;
+	return invoke<OcrEnvironmentStatus>('get_ocr_environment', {
+		rapidocrModelDir: rapidocrModelDir ?? null
+	});
+}
+
+export async function runOcr(request: OcrRequest): Promise<OcrResult> {
+	if (!isTauri()) {
+		throw {
+			code: 'engineFailure',
+			detail: 'Tauri desktop runtime is required to run offline OCR.'
+		} satisfies JobError;
+	}
+	return invoke<OcrResult>('run_ocr', { request });
+}
+
+export async function extractTablesFromPdf(
+	request: TableExtractRequest
+): Promise<TableExtractResult> {
+	if (!isTauri()) {
+		throw {
+			code: 'engineFailure',
+			detail: 'Tauri desktop runtime is required to extract PDF tables.'
+		} satisfies JobError;
+	}
+	return invoke<TableExtractResult>('extract_tables_from_pdf', { request });
 }
 
 export function deriveOutputPath(

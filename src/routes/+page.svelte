@@ -14,6 +14,7 @@
 	import AiStudioPanel from '$lib/features/ai/AiStudioPanel.svelte';
 	import DocPdfPanel from '$lib/features/doc/pdf-editor/DocPdfPanel.svelte';
 	import OfflinePdfEditor from '$lib/features/doc/pdf-editor/OfflinePdfEditor.svelte';
+	import DocToolsPanel from '$lib/features/doc/DocToolsPanel.svelte';
 	import { queueStore } from '$lib/stores/queue.svelte';
 	import { buildPreviewUrl, isDesktopRuntime, pickInputFiles } from '$lib/ipc/converter';
 	import type { BatchQueueItem, CategoryId, CompressionMode } from '$lib/types/job';
@@ -442,6 +443,7 @@
 					onChangeOptions={(next) => queueStore.setPdfOptions(next)}
 					onOpenEditor={(path) => (editingPdfPath = path)}
 				/>
+				<DocToolsPanel isDesktop={queueStore.isDesktop} />
 			{:else if queueStore.activeCategory === 'ai'}
 				<AiStudioPanel
 					options={queueStore.aiOptions}
