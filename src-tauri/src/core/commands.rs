@@ -1,5 +1,6 @@
 use crate::core::job::{JobError, JobProgressEvent, JobRequest};
 use crate::core::pool::{JobManager, PoolStats};
+use crate::core::watcher::{WatchFolderManager, WatchRule, WatchRuleStatus};
 use crate::engines::ai::canvas::{apply_smart_canvas_sync, SmartCanvasRequest, SmartCanvasResult};
 use crate::engines::ai::models::{
     delete_model, download_model, list_models_status, AiModelStatus, ModelDownloadEvent,
@@ -328,4 +329,39 @@ pub async fn extract_tables_from_pdf(
     request: TableExtractRequest,
 ) -> Result<TableExtractResult, JobError> {
     extract_pdf_tables(request).await
+}
+
+/// CLI / OS "Open With" file paths passed when launching the application.
+pub struct PendingOpenFiles(pub tokio::sync::Mutex<Vec<String>>);
+
+#[tauri::command]
+pub async fn start_watch_folder(
+    app: tauri::AppHandle,
+    rule: WatchRule,
+    watcher: State<'_, Arc<WatchFolderManager>>,
+) -> Result<WatchRuleStatus, JobError> {
+    watcher.start_rule(app, rule).await
+}
+
+#[tauri::command]
+pub async fn stop_watch_folder(
+    rule_id: String,
+    watcher: State<'_, Arc<WatchFolderManager>>,
+) -> Result<bool, JobError> {
+    Ok(watcher.stop_rule(&rule_id).await)
+}
+
+#[tauri::command]
+pub async fn list_watch_folders(
+    watcher: State<'_, Arc<WatchFolderManager>>,
+) -> Result<Vec<WatchRuleStatus>, JobError> {
+    Ok(watcher.list_active().await)
+}
+
+#[tauri::command]
+pub async fn take_open_with_files(
+    pending: State<'_, PendingOpenFiles>,
+) -> Result<Vec<String>, JobError> {
+    let mut guard = pending.0.lock().await;
+    Ok(std::mem::take(&mut *guard))
 }

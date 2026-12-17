@@ -455,12 +455,46 @@ export interface ConversionPreset {
 	outputSuffix: string;
 }
 
+export interface WatchRule {
+	id: string;
+	folderPath: string;
+	outputDir: string | null;
+	presetId: string;
+	category: CategoryId;
+	targetFormat: string;
+	compressionMode: CompressionMode;
+	outputSuffix: string;
+	extensions: string[];
+	debounceMs: number;
+	enabled: boolean;
+}
+
+export interface WatchRuleStatus {
+	id: string;
+	folderPath: string;
+	outputDir: string | null;
+	presetId: string;
+	category: CategoryId;
+	targetFormat: string;
+	active: boolean;
+}
+
+export interface WatchFolderFileEvent {
+	ruleId: string;
+	inputPath: string;
+	outputPath: string;
+	category: CategoryId;
+	targetFormat: string;
+	compressionMode: CompressionMode;
+}
+
 export interface AppPreferences {
 	activeCategory: CategoryId;
 	outputSuffix: string;
 	defaultCompressionMode: CompressionMode;
 	targetFormatByCategory: Record<CategoryId, string>;
 	presets: ConversionPreset[];
+	watchRules?: WatchRule[];
 }
 
 export interface JobHistoryRecord {

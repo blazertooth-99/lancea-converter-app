@@ -68,7 +68,8 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
 		doc: 'pdf',
 		ai: 'png'
 	},
-	presets: DEFAULT_PRESETS
+	presets: DEFAULT_PRESETS,
+	watchRules: []
 };
 
 let storeInstance: Store | null = null;
@@ -132,6 +133,77 @@ export async function upsertPreset(preset: ConversionPreset): Promise<AppPrefere
 	return prefs;
 }
 
+export async function deletePreset(presetId: string): Promise<AppPreferences> {
+	const prefs = await loadPreferences();
+	prefs.presets = prefs.presets.filter((p) => p.id !== presetId);
+	if (prefs.presets.length === 0) {
+		prefs.presets = structuredClone(DEFAULT_PRESETS);
+	}
+	await savePreferences(prefs);
+	return prefs;
+}
+
+export function exportPresetsJson(presets: ConversionPreset[]): string {
+	return JSON.stringify(
+		{
+			schema: 'lancea-presets/v1',
+			exportedAt: new Date().toISOString(),
+			presets
+		},
+		null,
+		2
+	);
+}
+
+export function parseImportedPresetsJson(rawJson: string): ConversionPreset[] {
+	const parsed = JSON.parse(rawJson) as unknown;
+	const candidates = Array.isArray(parsed)
+		? parsed
+		: parsed && typeof parsed === 'object' && 'presets' in parsed && Array.isArray(parsed.presets)
+			? parsed.presets
+			: null;
+
+	if (!candidates) {
+		throw new Error('Format JSON preset tidak valid (harus berisi array presets).');
+	}
+
+	const validCategories = new Set(['photo', 'web', 'video', 'doc', 'ai']);
+	const validated: ConversionPreset[] = [];
+
+	for (const entry of candidates) {
+		if (!entry || typeof entry !== 'object') continue;
+		const item = entry as Partial<ConversionPreset>;
+		if (
+			typeof item.id !== 'string' ||
+			!item.id.trim() ||
+			typeof item.name !== 'string' ||
+			!item.name.trim() ||
+			typeof item.category !== 'string' ||
+			!validCategories.has(item.category) ||
+			typeof item.targetFormat !== 'string' ||
+			!item.targetFormat.trim() ||
+			!item.compressionMode ||
+			typeof item.compressionMode !== 'object'
+		) {
+			throw new Error('Ada entri preset yang tidak memiliki field wajib (id, name, category, targetFormat, compressionMode).');
+		}
+		validated.push({
+			id: item.id.trim(),
+			name: item.name.trim(),
+			category: item.category,
+			targetFormat: item.targetFormat.trim().toLowerCase(),
+			compressionMode: item.compressionMode,
+			outputSuffix: typeof item.outputSuffix === 'string' && item.outputSuffix.trim() ? item.outputSuffix.trim() : '_lancea'
+		});
+	}
+
+	if (validated.length === 0) {
+		throw new Error('Tidak ada preset valid di dalam file JSON.');
+	}
+
+	return validated;
+}
+
 function mergeDefaults(partial: Partial<AppPreferences>): AppPreferences {
 	return {
 		activeCategory: partial.activeCategory ?? DEFAULT_PREFERENCES.activeCategory,
@@ -142,6 +214,7 @@ function mergeDefaults(partial: Partial<AppPreferences>): AppPreferences {
 			...DEFAULT_PREFERENCES.targetFormatByCategory,
 			...(partial.targetFormatByCategory ?? {})
 		},
-		presets: partial.presets && partial.presets.length > 0 ? partial.presets : DEFAULT_PRESETS
+		presets: partial.presets && partial.presets.length > 0 ? partial.presets : DEFAULT_PRESETS,
+		watchRules: Array.isArray(partial.watchRules) ? partial.watchRules : []
 	};
 }

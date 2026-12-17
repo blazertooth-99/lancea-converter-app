@@ -73,8 +73,15 @@
   - Optional MIT PDF Table Extractor sidecar interface (`pdfplumber` / `docling`) -> `.xlsx`/`.csv`
   - Zero GPL/AGPL dependencies (no PyMuPDF, no pdf2docx, no Pandoc)
 
-## Registered Crates & Packages (Task 1 – Task 7)
-- Core: `tauri`, `tauri-plugin-store`, `tauri-plugin-dialog`, `tokio`, `tokio-util`, `async-trait`, `serde`, `serde_json`, `thiserror`, `uuid`
+- [x] **Task 8 — Watch Folder, Presets, Offline CSP Audit & License Compliance Build (`v1.0.0`)**
+  - `.agent/skills/skill-release-compliance.md`
+  - Watch Folder (`src-tauri/src/core/watcher.rs` using `notify` v7): monitors user-chosen folders, enforces file-stability debouncing (`wait_until_file_stable`), ignores `.lancea.part` / output suffixes to prevent loops, and emits `watch-folder-file` events for automatic conversion
+  - Preset Manager (`src/lib/features/settings/PresetManager.svelte`): create, edit, delete, apply, export JSON, and import JSON presets across all 5 categories + OS "Open With" file associations (`bundle.fileAssociations` + `take_open_with_files`)
+  - Locked 100% offline WebView CSP in `src-tauri/tauri.conf.json` (`object-src 'none'`, zero external URLs) + clean child-process & watcher shutdown on `RunEvent::ExitRequested` / `RunEvent::Exit`
+  - `THIRD_PARTY_LICENSES.md`, in-app "Tentang & Lisensi" (`AboutLicensesPanel.svelte`), and GitHub `README.md`
+
+## Registered Crates & Packages (Task 1 – Task 8)
+- Core: `tauri`, `tauri-plugin-store`, `tauri-plugin-dialog`, `tokio`, `tokio-util`, `async-trait`, `serde`, `serde_json`, `thiserror`, `uuid`, `notify`
 - Web Image & Vector: `libvips` (`libheif`, `libjxl`, `libwebp`), `oxipng`, `imagequant` (pngquant), `png`, `mozjpeg`, `vtracer`, `resvg`, `base64`
 - Photography RAW & Metadata: `rawler`, `rexiv2` (Exiv2 — no GPL ExifTool)
 - Video & Audio: FFmpeg LGPL sidecar (`externalBin`) / user-provided binary via `tokio::process::Command` (zero zombie reaping)

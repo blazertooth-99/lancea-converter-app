@@ -2,7 +2,15 @@
 
 All notable changes to **Lancea Converter** will be documented in this file.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-17
+
+### Added — Task 8 (Watch Folder, Presets, Offline CSP Audit & License Compliance)
+- Added `.agent/skills/skill-release-compliance.md`.
+- Implemented `src-tauri/src/core/watcher.rs` (`WatchFolderManager` via `notify` v7) with file-stability debouncing (`wait_until_file_stable`), loop prevention (`should_ignore_path` for `.lancea.part` and output suffixes), and unit tests.
+- Added OS "Open With" file associations (`bundle.fileAssociations` in `src-tauri/tauri.conf.json` + `take_open_with_files` startup args handler) and clean shutdown reaping (`RunEvent::ExitRequested` / `RunEvent::Exit` stopping all watchers and cancelling active jobs).
+- Locked strict 100% offline WebView CSP in `src-tauri/tauri.conf.json` (`object-src 'none'`, `base-uri 'self'`, zero external URLs) and bumped release version to `1.0.0`.
+- Built `src/lib/features/settings/` (`SettingsModal.svelte`, `WatchFolderPanel.svelte`, `PresetManager.svelte` with JSON export/import, `AboutLicensesPanel.svelte`) and wired `Ctrl+,` / Sidebar button.
+- Created `THIRD_PARTY_LICENSES.md` and updated `README.md` with full feature, architecture, offline CSP, and license documentation.
 
 ### Added — Task 7 (Office Converter, Typst, Dual Offline OCR & Table Extractor)
 - Added `.agent/skills/skill-office-ocr.md`.

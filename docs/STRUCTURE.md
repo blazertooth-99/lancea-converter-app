@@ -13,6 +13,7 @@ lancea-converter-app/
 │       ├── skill-office-ocr.md
 │       ├── skill-pdf-offline.md
 │       ├── skill-raw-metadata.md
+│       ├── skill-release-compliance.md
 │       ├── skill-tauri.md
 │       ├── skill-tracker-git.md
 │       └── skill-ui.md
@@ -43,6 +44,11 @@ lancea-converter-app/
 │   │   │   ├── photo/
 │   │   │   │   ├── index.ts
 │   │   │   │   └── PhotoToolsPanel.svelte
+│   │   │   ├── settings/
+│   │   │   │   ├── AboutLicensesPanel.svelte
+│   │   │   │   ├── PresetManager.svelte
+│   │   │   │   ├── SettingsModal.svelte
+│   │   │   │   └── WatchFolderPanel.svelte
 │   │   │   ├── video/
 │   │   │   │   ├── index.ts
 │   │   │   │   └── VideoToolsPanel.svelte
@@ -80,7 +86,8 @@ lancea-converter-app/
 │       │   ├── commands.rs         # Path-only IPC + thumbnail/srcset/icon/metadata/video-hw commands
 │       │   ├── job.rs              # ConverterEngine, JobRequest/Result/Error, CompressionMode, VideoProgress
 │       │   ├── pool.rs             # Adaptive cpu_pool + 1x gpu_ai_pool
-│       │   └── preview_protocol.rs # Custom async URI protocol (lancea-preview://)
+│       │   ├── preview_protocol.rs # Custom async URI protocol (lancea-preview://)
+│       │   └── watcher.rs          # Watch Folder (notify + stability debounce + loop guard)
 │       └── engines/
 │           ├── mod.rs              # Engine registry (AI -> PDF -> Video -> RAW -> Vector -> WebImage -> OfficeDoc -> Baseline)
 │           ├── ai/
@@ -100,6 +107,8 @@ lancea-converter-app/
 │           ├── video.rs            # FFmpeg sidecar, GPU HWAccel fallback, 3-mode compression, stderr parser
 │           └── passthrough.rs      # Streaming disk fallback engine
 ├── CHANGELOG.md
+├── README.md
+├── THIRD_PARTY_LICENSES.md
 ├── package.json
 ├── svelte.config.js
 ├── tsconfig.json

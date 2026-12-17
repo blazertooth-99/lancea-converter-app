@@ -14,10 +14,14 @@ import {
 	inspectFiles,
 	isDesktopRuntime,
 	listAiModels,
+	listWatchFolders,
 	pickInputFiles,
 	probePdfToolkit,
 	probeVideoHardware,
-	submitJob
+	startWatchFolder,
+	stopWatchFolder,
+	submitJob,
+	takeOpenWithFiles
 } from '$lib/ipc/converter';
 import {
 	getCachedThumbnail,
@@ -39,6 +43,7 @@ import {
 	type BatchQueueItem,
 	type CategoryId,
 	type CompressionMode,
+	type ConversionPreset,
 	type JobHistoryRecord,
 	type JobProgressEvent,
 	type PdfCompressionOptions,
@@ -47,6 +52,9 @@ import {
 	type PoolStats,
 	type VideoEngineOptions,
 	type VideoHardwareReport,
+	type WatchFolderFileEvent,
+	type WatchRule,
+	type WatchRuleStatus,
 	type WebEngineOptions,
 	type WorkerPoolKind
 } from '$lib/types/job';
@@ -129,6 +137,7 @@ class BatchQueueStore {
 		customPdfcpuPath: ''
 	});
 	pdfToolkit = $state<PdfToolkitReport | null>(null);
+	activeWatchers = $state<WatchRuleStatus[]>([]);
 
 	activeCategory = $derived<CategoryId>(this.preferences.activeCategory);
 	activeFeature = $derived<FeatureDomainConfig>(CATEGORY_MAP[this.activeCategory]);
@@ -178,6 +187,131 @@ class BatchQueueStore {
 		void this.refreshVideoHardware(false);
 		void this.refreshAiState();
 		void this.refreshPdfToolkit();
+		void this.restoreWatchRules();
+		void this.consumeOpenWithFiles();
+	}
+
+	async restoreWatchRules(): Promise<void> {
+		if (!this.isDesktop) return;
+		const rules = this.preferences.watchRules ?? [];
+		for (const rule of rules) {
+			if (rule.enabled) {
+				await startWatchFolder(rule).catch(() => null);
+			}
+		}
+		this.activeWatchers = await listWatchFolders().catch(() => []);
+	}
+
+	async consumeOpenWithFiles(): Promise<void> {
+		if (!this.isDesktop) return;
+		const files = await takeOpenWithFiles().catch(() => []);
+		if (files.length > 0) {
+			await this.enqueuePaths(files);
+			this.lastNotice = `${files.length} file dibuka melalui OS "Open With".`;
+		}
+	}
+
+	async savePreset(preset: ConversionPreset): Promise<void> {
+		const existingIdx = this.preferences.presets.findIndex((p) => p.id === preset.id);
+		const nextPresets = [...this.preferences.presets];
+		if (existingIdx >= 0) {
+			nextPresets[existingIdx] = preset;
+		} else {
+			nextPresets.push(preset);
+		}
+		this.preferences = { ...this.preferences, presets: nextPresets };
+		await savePreferences(this.preferences);
+		this.lastNotice = `Preset "${preset.name}" disimpan.`;
+	}
+
+	async deletePresetById(presetId: string): Promise<void> {
+		const nextPresets = this.preferences.presets.filter((p) => p.id !== presetId);
+		if (nextPresets.length === 0) return;
+		this.preferences = { ...this.preferences, presets: nextPresets };
+		await savePreferences(this.preferences);
+	}
+
+	async mergeImportedPresets(imported: ConversionPreset[]): Promise<number> {
+		const map = new Map<string, ConversionPreset>();
+		for (const p of this.preferences.presets) map.set(p.id, p);
+		for (const p of imported) map.set(p.id, p);
+		this.preferences = { ...this.preferences, presets: Array.from(map.values()) };
+		await savePreferences(this.preferences);
+		this.lastNotice = `${imported.length} preset berhasil diimpor.`;
+		return imported.length;
+	}
+
+	async upsertWatchRule(rule: WatchRule): Promise<void> {
+		const current = this.preferences.watchRules ?? [];
+		const idx = current.findIndex((r) => r.id === rule.id);
+		const next = [...current];
+		if (idx >= 0) {
+			next[idx] = rule;
+		} else {
+			next.push(rule);
+		}
+		this.preferences = { ...this.preferences, watchRules: next };
+		await savePreferences(this.preferences);
+
+		if (this.isDesktop) {
+			if (rule.enabled) {
+				await startWatchFolder(rule);
+			} else {
+				await stopWatchFolder(rule.id);
+			}
+			this.activeWatchers = await listWatchFolders().catch(() => []);
+		}
+	}
+
+	async toggleWatchRule(ruleId: string, enabled: boolean): Promise<void> {
+		const current = this.preferences.watchRules ?? [];
+		const target = current.find((r) => r.id === ruleId);
+		if (!target) return;
+		await this.upsertWatchRule({ ...target, enabled });
+	}
+
+	async removeWatchRule(ruleId: string): Promise<void> {
+		if (this.isDesktop) {
+			await stopWatchFolder(ruleId).catch(() => false);
+			this.activeWatchers = await listWatchFolders().catch(() => []);
+		}
+		const next = (this.preferences.watchRules ?? []).filter((r) => r.id !== ruleId);
+		this.preferences = { ...this.preferences, watchRules: next };
+		await savePreferences(this.preferences);
+	}
+
+	async enqueueWatchedFile(event: WatchFolderFileEvent): Promise<void> {
+		const probes = await inspectFiles([event.inputPath]);
+		if (probes.length === 0 || !probes[0].readable) return;
+		const probe = probes[0];
+		const pool: WorkerPoolKind = event.category === 'ai' ? 'gpuAi' : 'cpu';
+		const jobId = createJobId();
+
+		const item: BatchQueueItem = {
+			jobId,
+			fileName: probe.fileName,
+			inputPath: probe.path,
+			outputPath: event.outputPath,
+			extension: probe.extension,
+			category: event.category,
+			targetFormat: event.targetFormat,
+			compressionMode: event.compressionMode,
+			pool,
+			inputBytes: probe.sizeBytes,
+			outputBytes: null,
+			savedBytes: 0,
+			savedPercent: 0,
+			progress: 0,
+			stage: 'Watch Folder → Auto',
+			status: 'queued',
+			error: null,
+			durationMs: null,
+			addedAt: Date.now()
+		};
+
+		this.items = [item, ...this.items];
+		await this.dispatchJob(jobId);
+		await this.refreshPoolStats();
 	}
 
 	async refreshPdfToolkit(): Promise<void> {

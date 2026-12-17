@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { getCurrentWebview } from '@tauri-apps/api/webview';
+	import { listen } from '@tauri-apps/api/event';
 	import { Play, Square, Plus, SlidersHorizontal, Info } from 'lucide-svelte';
 	import Sidebar from '$lib/components/Sidebar.svelte';
 	import DropZone from '$lib/components/DropZone.svelte';
@@ -15,14 +16,21 @@
 	import DocPdfPanel from '$lib/features/doc/pdf-editor/DocPdfPanel.svelte';
 	import OfflinePdfEditor from '$lib/features/doc/pdf-editor/OfflinePdfEditor.svelte';
 	import DocToolsPanel from '$lib/features/doc/DocToolsPanel.svelte';
+	import SettingsModal from '$lib/features/settings/SettingsModal.svelte';
 	import { queueStore } from '$lib/stores/queue.svelte';
 	import { buildPreviewUrl, isDesktopRuntime, pickInputFiles } from '$lib/ipc/converter';
-	import type { BatchQueueItem, CategoryId, CompressionMode } from '$lib/types/job';
+	import type {
+		BatchQueueItem,
+		CategoryId,
+		CompressionMode,
+		WatchFolderFileEvent
+	} from '$lib/types/job';
 
 	let isDragOver = $state(false);
 	let workspaceEl: HTMLElement | undefined = $state();
 	let comparingItem = $state<BatchQueueItem | null>(null);
 	let editingPdfPath = $state<string | null>(null);
+	let showSettings = $state(false);
 
 	let currentModeKind = $derived(queueStore.preferences.defaultCompressionMode.mode);
 	let qualityValue = $derived(
@@ -65,6 +73,7 @@
 		void queueStore.init();
 
 		let unlistenDragDrop: (() => void) | null = null;
+		let unlistenWatch: (() => void) | null = null;
 		if (isDesktopRuntime()) {
 			void getCurrentWebview()
 				.onDragDropEvent((event) => {
@@ -82,6 +91,16 @@
 				})
 				.catch((err) => {
 					console.error('[drag-drop] Failed to bind Tauri webview listener:', err);
+				});
+
+			void listen<WatchFolderFileEvent>('watch-folder-file', (event) => {
+				void queueStore.enqueueWatchedFile(event.payload);
+			})
+				.then((unlisten) => {
+					unlistenWatch = unlisten;
+				})
+				.catch((err) => {
+					console.error('[watch-folder] Failed to listen for watch-folder-file:', err);
 				});
 		}
 
@@ -105,8 +124,18 @@
 				return;
 			}
 
+			if ((event.ctrlKey || event.metaKey) && event.key === ',') {
+				event.preventDefault();
+				showSettings = !showSettings;
+				return;
+			}
+
 			if (event.key === 'Escape') {
 				isDragOver = false;
+				if (showSettings) {
+					showSettings = false;
+					return;
+				}
 				if (editingPdfPath) {
 					editingPdfPath = null;
 					return;
@@ -142,6 +171,7 @@
 		return () => {
 			window.removeEventListener('keydown', handleKeyDown);
 			unlistenDragDrop?.();
+			unlistenWatch?.();
 		};
 	});
 
@@ -225,7 +255,9 @@
 		activeCategory={queueStore.activeCategory}
 		poolStats={queueStore.poolStats}
 		isDesktop={queueStore.isDesktop}
+		activeWatchCount={queueStore.activeWatchers.length}
 		onSelectCategory={(cat) => void queueStore.setCategory(cat)}
+		onOpenSettings={() => (showSettings = true)}
 	/>
 
 	<!-- Main Workspace Shell -->
@@ -519,6 +551,23 @@
 				if (files.length > 0) editingPdfPath = files[0];
 			}}
 			onClose={() => (editingPdfPath = null)}
+		/>
+	{/if}
+
+	{#if showSettings}
+		<SettingsModal
+			presets={queueStore.preferences.presets}
+			watchRules={queueStore.preferences.watchRules ?? []}
+			activeWatchers={queueStore.activeWatchers}
+			isDesktop={queueStore.isDesktop}
+			onClose={() => (showSettings = false)}
+			onSavePreset={(preset) => queueStore.savePreset(preset)}
+			onDeletePreset={(id) => queueStore.deletePresetById(id)}
+			onApplyPreset={(id) => queueStore.applyPreset(id)}
+			onImportPresets={(list) => queueStore.mergeImportedPresets(list)}
+			onUpsertWatchRule={(rule) => queueStore.upsertWatchRule(rule)}
+			onToggleWatchRule={(id, enabled) => queueStore.toggleWatchRule(id, enabled)}
+			onRemoveWatchRule={(id) => queueStore.removeWatchRule(id)}
 		/>
 	{/if}
 </div>

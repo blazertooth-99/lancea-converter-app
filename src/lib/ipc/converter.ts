@@ -27,7 +27,9 @@ import type {
 	TableExtractRequest,
 	TableExtractResult,
 	ThumbnailResult,
-	VideoHardwareReport
+	VideoHardwareReport,
+	WatchRule,
+	WatchRuleStatus
 } from '$lib/types/job';
 
 export function isDesktopRuntime(): boolean {
@@ -372,6 +374,31 @@ export async function extractTablesFromPdf(
 		} satisfies JobError;
 	}
 	return invoke<TableExtractResult>('extract_tables_from_pdf', { request });
+}
+
+export async function startWatchFolder(rule: WatchRule): Promise<WatchRuleStatus> {
+	if (!isTauri()) {
+		throw {
+			code: 'engineFailure',
+			detail: 'Tauri desktop runtime is required to watch local folders.'
+		} satisfies JobError;
+	}
+	return invoke<WatchRuleStatus>('start_watch_folder', { rule });
+}
+
+export async function stopWatchFolder(ruleId: string): Promise<boolean> {
+	if (!isTauri()) return false;
+	return invoke<boolean>('stop_watch_folder', { ruleId });
+}
+
+export async function listWatchFolders(): Promise<WatchRuleStatus[]> {
+	if (!isTauri()) return [];
+	return invoke<WatchRuleStatus[]>('list_watch_folders');
+}
+
+export async function takeOpenWithFiles(): Promise<string[]> {
+	if (!isTauri()) return [];
+	return invoke<string[]>('take_open_with_files');
 }
 
 export function deriveOutputPath(

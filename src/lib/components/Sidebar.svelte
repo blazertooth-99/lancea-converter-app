@@ -1,15 +1,24 @@
 <script lang="ts">
-	import { Camera, Globe, Film, FileText, Sparkles, Cpu, Layers } from 'lucide-svelte';
+	import { Camera, Globe, Film, FileText, Sparkles, Cpu, Layers, Settings } from 'lucide-svelte';
 	import type { CategoryId, PoolStats } from '$lib/types/job';
 
 	interface Props {
 		activeCategory: CategoryId;
 		poolStats: PoolStats | null;
 		isDesktop: boolean;
+		activeWatchCount?: number;
 		onSelectCategory: (category: CategoryId) => void;
+		onOpenSettings: () => void;
 	}
 
-	let { activeCategory, poolStats, isDesktop, onSelectCategory }: Props = $props();
+	let {
+		activeCategory,
+		poolStats,
+		isDesktop,
+		activeWatchCount = 0,
+		onSelectCategory,
+		onOpenSettings
+	}: Props = $props();
 
 	const primaryItems: Array<{
 		id: CategoryId;
@@ -155,5 +164,23 @@
 			<span>Ctrl+O Tambah</span>
 			<span>Ctrl+↵ Mulai</span>
 		</div>
+
+		<button
+			type="button"
+			onclick={onOpenSettings}
+			class="flex w-full items-center justify-between rounded border border-zinc-800 bg-zinc-950/80 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-zinc-100 focus-visible:ring-1 focus-visible:ring-emerald-500 focus-visible:outline-none"
+		>
+			<span class="flex items-center gap-1.5">
+				<Settings class="h-3.5 w-3.5 text-zinc-400" />
+				Pengaturan & Lisensi
+			</span>
+			{#if activeWatchCount > 0}
+				<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+					{activeWatchCount}W
+				</span>
+			{:else}
+				<kbd class="font-mono text-[10px] text-zinc-500">Ctrl+,</kbd>
+			{/if}
+		</button>
 	</div>
 </aside>
