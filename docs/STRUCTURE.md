@@ -18,6 +18,9 @@ lancea-converter-app/
 │       ├── skill-tracker-git.md
 │       └── skill-ui.md
 ├── docs/
+│   ├── assets/
+│   │   ├── preview-workspace.png
+│   │   └── preview-ai-studio.png
 │   ├── PROGRESS.md
 │   └── STRUCTURE.md
 ├── src/
