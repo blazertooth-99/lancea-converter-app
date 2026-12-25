@@ -665,6 +665,7 @@
 		<OfflinePdfEditor
 			src={buildPreviewUrl(editingPdfPath, 'full')}
 			fileName={editingPdfPath.split(/[\\/]/).pop() ?? editingPdfPath}
+			theme={queueStore.theme}
 			onPickAnotherPdf={async () => {
 				const files = await pickInputFiles(['pdf']);
 				if (files.length > 0) editingPdfPath = files[0];
