@@ -13,7 +13,7 @@ export const RAW_EXTENSIONS = ['arw', 'cr2', 'cr3', 'nef', 'raf', 'dng', 'orf', 
 export const PHOTO_FEATURE: FeatureDomainConfig = {
 	id: 'photo',
 	label: 'Fotografi',
-	shortDescription: 'RAW lintas merek (ARW/CR3/NEF/RAF/DNG), ICC/WB, TIFF 16-bit & Exiv2 Privacy',
+	shortDescription: 'Konversi RAW, HEIC, AVIF, profil warna & privasi metadata',
 	acceptedExtensions: [
 		...RAW_EXTENSIONS,
 		'jpg',

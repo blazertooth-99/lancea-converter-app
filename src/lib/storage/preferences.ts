@@ -69,7 +69,8 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
 		ai: 'png'
 	},
 	presets: DEFAULT_PRESETS,
-	watchRules: []
+	watchRules: [],
+	theme: 'light'
 };
 
 let storeInstance: Store | null = null;
@@ -215,6 +216,7 @@ function mergeDefaults(partial: Partial<AppPreferences>): AppPreferences {
 			...(partial.targetFormatByCategory ?? {})
 		},
 		presets: partial.presets && partial.presets.length > 0 ? partial.presets : DEFAULT_PRESETS,
-		watchRules: Array.isArray(partial.watchRules) ? partial.watchRules : []
+		watchRules: Array.isArray(partial.watchRules) ? partial.watchRules : [],
+		theme: partial.theme === 'dark' || partial.theme === 'light' ? partial.theme : 'light'
 	};
 }

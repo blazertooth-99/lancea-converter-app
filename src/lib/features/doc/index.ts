@@ -3,7 +3,7 @@ import type { FeatureDomainConfig } from '../photo';
 export const DOC_FEATURE: FeatureDomainConfig = {
 	id: 'doc',
 	label: 'Dokumen',
-	shortDescription: 'LibreOffice Headless, Typst MD → PDF, Dual Offline OCR & PDF Table Extractor',
+	shortDescription: 'Konversi dokumen Office, editor PDF offline, OCR & tabel',
 	acceptedExtensions: [
 		'docx',
 		'doc',

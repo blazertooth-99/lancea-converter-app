@@ -488,6 +488,8 @@ export interface WatchFolderFileEvent {
 	compressionMode: CompressionMode;
 }
 
+export type ThemeMode = 'light' | 'dark';
+
 export interface AppPreferences {
 	activeCategory: CategoryId;
 	outputSuffix: string;
@@ -495,6 +497,7 @@ export interface AppPreferences {
 	targetFormatByCategory: Record<CategoryId, string>;
 	presets: ConversionPreset[];
 	watchRules?: WatchRule[];
+	theme?: ThemeMode;
 }
 
 export interface JobHistoryRecord {
