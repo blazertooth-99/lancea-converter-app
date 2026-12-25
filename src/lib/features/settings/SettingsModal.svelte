@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { gsap } from 'gsap';
 	import { X, FolderSync, Sliders, Scale } from 'lucide-svelte';
+	import { animateEnter } from '$lib/utils/motion';
 	import WatchFolderPanel from './WatchFolderPanel.svelte';
 	import PresetManager from './PresetManager.svelte';
 	import AboutLicensesPanel from './AboutLicensesPanel.svelte';
@@ -41,17 +42,8 @@
 
 	$effect(() => {
 		if (!dialogEl) return;
-		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const ctx = gsap.context(() => {
-			if (reduced) return;
-			gsap.from(dialogEl!, {
-				y: 8,
-				scale: 0.985,
-				opacity: 0,
-				duration: 0.18,
-				ease: 'power2.out',
-				clearProps: 'transform,opacity'
-			});
+			animateEnter(dialogEl!, { y: 8, scale: 0.985, duration: 0.2 });
 		}, dialogEl);
 		return () => ctx.revert();
 	});
@@ -61,22 +53,26 @@
 	role="dialog"
 	aria-modal="true"
 	aria-label="Pengaturan, Watch Folder, Preset & Lisensi"
-	class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+	style="background-color: var(--modal-scrim);"
+	class="fixed inset-0 z-50 flex items-center justify-center p-4"
 >
 	<div
 		bind:this={dialogEl}
-		class="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 shadow-2xl"
+		style="box-shadow: var(--shadow-modal);"
+		class="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-line bg-surface"
 	>
 		<!-- Modal Header + Tabs -->
-		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 px-4 py-3">
-			<div class="flex items-center gap-1.5">
+		<div
+			class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sidebar/70 px-4 py-3"
+		>
+			<div class="flex items-center gap-1 rounded-lg border border-line bg-canvas p-0.5">
 				<button
 					type="button"
 					onclick={() => (activeTab = 'watch')}
-					class="inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors {activeTab ===
+					class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors {activeTab ===
 					'watch'
-						? 'border border-zinc-700 bg-zinc-900 text-emerald-300'
-						: 'text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200'}"
+						? 'bg-surface text-accent shadow-2xs'
+						: 'text-ink-muted hover:text-ink'}"
 				>
 					<FolderSync class="h-3.5 w-3.5" />
 					Watch Folder
@@ -84,10 +80,10 @@
 				<button
 					type="button"
 					onclick={() => (activeTab = 'presets')}
-					class="inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors {activeTab ===
+					class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors {activeTab ===
 					'presets'
-						? 'border border-zinc-700 bg-zinc-900 text-emerald-300'
-						: 'text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200'}"
+						? 'bg-surface text-accent shadow-2xs'
+						: 'text-ink-muted hover:text-ink'}"
 				>
 					<Sliders class="h-3.5 w-3.5" />
 					Preset Manager
@@ -95,10 +91,10 @@
 				<button
 					type="button"
 					onclick={() => (activeTab = 'about')}
-					class="inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors {activeTab ===
+					class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors {activeTab ===
 					'about'
-						? 'border border-zinc-700 bg-zinc-900 text-emerald-300'
-						: 'text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200'}"
+						? 'bg-surface text-accent shadow-2xs'
+						: 'text-ink-muted hover:text-ink'}"
 				>
 					<Scale class="h-3.5 w-3.5" />
 					Tentang & Lisensi
@@ -109,14 +105,14 @@
 				type="button"
 				onclick={onClose}
 				aria-label="Tutup pengaturan"
-				class="rounded border border-zinc-800 bg-zinc-900 p-1 text-zinc-400 hover:text-zinc-100"
+				class="rounded-md border border-line bg-surface p-1.5 text-ink-muted transition-colors hover:border-line-strong hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
 			>
 				<X class="h-4 w-4" />
 			</button>
 		</div>
 
 		<!-- Modal Body -->
-		<div class="min-h-0 flex-1 overflow-y-auto p-4">
+		<div class="min-h-0 flex-1 overflow-y-auto p-5">
 			{#if activeTab === 'watch'}
 				<WatchFolderPanel
 					{presets}
