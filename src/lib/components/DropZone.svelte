@@ -20,24 +20,36 @@
 	}: Props = $props();
 
 	let zoneEl: HTMLDivElement | undefined = $state();
+	let zoneCtx: gsap.Context | null = null;
 
 	$effect(() => {
-		if (!zoneEl) return;
+		const el = zoneEl;
+		if (!el) return;
+		const ctx = gsap.context(() => {}, el);
+		zoneCtx = ctx;
+		return () => {
+			ctx.revert();
+			if (zoneCtx === ctx) zoneCtx = null;
+		};
+	});
+
+	$effect(() => {
+		const el = zoneEl;
 		const active = isDragOver;
-		const ctx = gsap.context(() => {
+		if (!el || !zoneCtx) return;
+
+		zoneCtx.add(() => {
 			if (prefersReducedMotion()) {
-				gsap.set(zoneEl!, { scale: 1, opacity: 1 });
+				gsap.set(el, { scale: 1, opacity: 1 });
 				return;
 			}
-			gsap.to(zoneEl!, {
+			gsap.to(el, {
 				scale: active ? 1.006 : 1,
 				duration: 0.16,
 				ease: 'power2.out',
 				overwrite: 'auto'
 			});
-		}, zoneEl);
-
-		return () => ctx.revert();
+		});
 	});
 
 	let extensionsPreview = $derived(

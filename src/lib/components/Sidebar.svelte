@@ -18,6 +18,7 @@
 		activeCategory: CategoryId;
 		poolStats: PoolStats | null;
 		isDesktop: boolean;
+		isHydrated?: boolean;
 		theme?: ThemeMode;
 		activeWatchCount?: number;
 		onSelectCategory: (category: CategoryId) => void;
@@ -29,6 +30,7 @@
 		activeCategory,
 		poolStats,
 		isDesktop,
+		isHydrated = true,
 		theme = 'light',
 		activeWatchCount = 0,
 		onSelectCategory,
@@ -51,7 +53,8 @@
 	let navContainerEl: HTMLElement | undefined = $state();
 	let indicatorEl: HTMLSpanElement | undefined = $state();
 	let buttonEls: Partial<Record<CategoryId, HTMLButtonElement>> = {};
-	let hasPositioned = false;
+	let navCtx: gsap.Context | null = null;
+	let hasHydratedPosition = false;
 
 	function bindNavButton(node: HTMLButtonElement, id: CategoryId) {
 		buttonEls[id] = node;
@@ -64,24 +67,19 @@
 		};
 	}
 
+	// Persistent GSAP context tied to nav mount/unmount so indicator glides from live y position
 	$effect(() => {
-		const current = activeCategory;
 		const container = navContainerEl;
-		const indicator = indicatorEl;
-		const target = buttonEls[current];
-		if (!container || !indicator || !target) return;
+		if (!container) return;
 
-		const immediate = !hasPositioned;
-		hasPositioned = true;
-
-		const ctx = gsap.context(() => {
-			animateSlideIndicator(indicator, target, immediate);
-		}, container);
+		const ctx = gsap.context(() => {}, container);
+		navCtx = ctx;
 
 		const handleResize = () => {
-			const el = buttonEls[activeCategory];
-			if (indicator && el) {
-				animateSlideIndicator(indicator, el, true);
+			const indicator = indicatorEl;
+			const target = buttonEls[activeCategory];
+			if (indicator && target) {
+				ctx.add(() => animateSlideIndicator(indicator, target, true));
 			}
 		};
 		window.addEventListener('resize', handleResize);
@@ -89,7 +87,25 @@
 		return () => {
 			window.removeEventListener('resize', handleResize);
 			ctx.revert();
+			if (navCtx === ctx) navCtx = null;
 		};
+	});
+
+	$effect(() => {
+		const current = activeCategory;
+		const hydrated = isHydrated;
+		const indicator = indicatorEl;
+		const target = buttonEls[current];
+		if (!navCtx || !indicator || !target) return;
+
+		const immediate = !hydrated || !hasHydratedPosition;
+		if (hydrated) {
+			hasHydratedPosition = true;
+		}
+
+		navCtx.add(() => {
+			animateSlideIndicator(indicator, target, immediate);
+		});
 	});
 
 	let poolSummary = $derived(

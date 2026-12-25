@@ -22,38 +22,51 @@
 		children
 	}: Props = $props();
 
+	const bodyId = `collapsible-${Math.random().toString(36).slice(2, 9)}`;
+	let sectionEl: HTMLElement | undefined = $state();
 	let chevronEl: HTMLSpanElement | undefined = $state();
 	let bodyEl: HTMLDivElement | undefined = $state();
+	let panelCtx: gsap.Context | null = null;
 	let hasMounted = false;
+
+	// Persistent GSAP context tied to mount/unmount so chevron collapse rotates smoothly 90 -> 0
+	$effect(() => {
+		const scope = sectionEl;
+		if (!scope) return;
+		const ctx = gsap.context(() => {}, scope);
+		panelCtx = ctx;
+		return () => {
+			ctx.revert();
+			if (panelCtx === ctx) panelCtx = null;
+		};
+	});
 
 	$effect(() => {
 		const isOpen = expanded;
 		const chevron = chevronEl;
 		const body = bodyEl;
+		if (!panelCtx) return;
+
 		const immediate = !hasMounted;
 		hasMounted = true;
 
-		const scope = body?.parentElement ?? chevron?.parentElement;
-		if (!scope) return;
-
-		const ctx = gsap.context(() => {
+		panelCtx.add(() => {
 			if (chevron) {
 				animateRotate(chevron, isOpen ? 90 : 0, immediate);
 			}
 			if (isOpen && body && !immediate) {
 				animateEnter(body, { y: -4, duration: 0.18, fromOpacity: 0 });
 			}
-		}, scope);
-
-		return () => ctx.revert();
+		});
 	});
 </script>
 
-<section class="rounded-xl border border-line bg-surface">
+<section bind:this={sectionEl} class="rounded-xl border border-line bg-surface">
 	<div class="flex items-center justify-between gap-3 px-4 py-2.5">
 		<button
 			type="button"
 			aria-expanded={expanded}
+			aria-controls={bodyId}
 			onclick={() => (expanded = !expanded)}
 			class="group flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-0.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
 		>
@@ -88,7 +101,12 @@
 		{/if}
 	</div>
 
-	<div bind:this={bodyEl} class:hidden={!expanded} class="border-t border-line px-4 py-3.5">
+	<div
+		id={bodyId}
+		bind:this={bodyEl}
+		class:hidden={!expanded}
+		class="border-t border-line px-4 py-3.5"
+	>
 		{@render children()}
 	</div>
 </section>

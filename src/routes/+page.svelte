@@ -169,24 +169,17 @@
 		}
 
 		const handleKeyDown = (event: KeyboardEvent) => {
-			const target = event.target as HTMLElement | null;
+			const composedTarget =
+				typeof event.composedPath === 'function' ? event.composedPath()[0] : event.target;
+			const target = (composedTarget instanceof HTMLElement ? composedTarget : event.target) as
+				| HTMLElement
+				| null;
 			const isEditable =
 				target?.tagName === 'INPUT' ||
 				target?.tagName === 'TEXTAREA' ||
 				target?.tagName === 'SELECT' ||
 				target?.isContentEditable;
-
-			if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') {
-				event.preventDefault();
-				void queueStore.pickAndEnqueueFiles();
-				return;
-			}
-
-			if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-				event.preventDefault();
-				void queueStore.startAllQueued();
-				return;
-			}
+			const hasOpenModal = showSettings || Boolean(editingPdfPath) || Boolean(comparingItem);
 
 			if ((event.ctrlKey || event.metaKey) && event.key === ',') {
 				event.preventDefault();
@@ -211,6 +204,20 @@
 				if (queueStore.runningCount > 0) {
 					void queueStore.cancelAll();
 				}
+				return;
+			}
+
+			if (hasOpenModal) return;
+
+			if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') {
+				event.preventDefault();
+				void queueStore.pickAndEnqueueFiles();
+				return;
+			}
+
+			if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+				event.preventDefault();
+				void queueStore.startAllQueued();
 				return;
 			}
 
@@ -331,6 +338,7 @@
 		activeCategory={queueStore.activeCategory}
 		poolStats={queueStore.poolStats}
 		isDesktop={queueStore.isDesktop}
+		isHydrated={queueStore.isHydrated}
 		theme={queueStore.theme}
 		activeWatchCount={queueStore.activeWatchers.length}
 		onSelectCategory={(cat) => void queueStore.setCategory(cat)}
@@ -477,7 +485,7 @@
 									void queueStore.applyPreset(e.currentTarget.value);
 								}
 							}}
-							class="rounded-md border border-line bg-surface px-2.5 py-1 text-xs text-ink-secondary focus:border-accent focus:outline-none"
+							class="max-w-44 truncate rounded-md border border-line bg-surface px-2.5 py-1 text-xs text-ink-secondary focus:border-accent focus:outline-none"
 						>
 							<option value="">Custom</option>
 							{#each queueStore.preferences.presets as preset}

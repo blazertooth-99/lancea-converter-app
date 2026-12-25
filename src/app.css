@@ -12,16 +12,16 @@
 	--text-ink: #1f1b17;
 	--text-ink-secondary: #574f46;
 	--text-ink-muted: #6b6256;
-	--brand-accent: #b54d29;
-	--brand-accent-hover: #9c4020;
-	--brand-accent-soft: rgba(181, 77, 41, 0.11);
+	--brand-accent: #a6421f;
+	--brand-accent-hover: #8f3718;
+	--brand-accent-soft: rgba(166, 66, 31, 0.09);
 	--brand-accent-ink: #ffffff;
-	--tone-success: #396e4c;
-	--tone-success-soft: rgba(57, 110, 76, 0.11);
-	--tone-warn: #9a5b1a;
-	--tone-warn-soft: rgba(154, 91, 26, 0.11);
-	--tone-danger: #b43c35;
-	--tone-danger-soft: rgba(180, 60, 53, 0.1);
+	--tone-success: #2c6240;
+	--tone-success-soft: rgba(44, 98, 64, 0.09);
+	--tone-warn: #8a4f10;
+	--tone-warn-soft: rgba(138, 79, 16, 0.09);
+	--tone-danger: #a6332d;
+	--tone-danger-soft: rgba(166, 51, 45, 0.09);
 	--modal-scrim: rgba(24, 20, 16, 0.45);
 	--shadow-modal: 0 20px 50px -16px rgba(31, 27, 23, 0.22);
 }
@@ -37,16 +37,16 @@
 	--text-ink: #f1eae0;
 	--text-ink-secondary: #b9aea0;
 	--text-ink-muted: #968b7e;
-	--brand-accent: #d97746;
-	--brand-accent-hover: #e58859;
-	--brand-accent-soft: rgba(217, 119, 70, 0.16);
+	--brand-accent: #eb8c5a;
+	--brand-accent-hover: #f29c6e;
+	--brand-accent-soft: rgba(235, 140, 90, 0.12);
 	--brand-accent-ink: #161311;
-	--tone-success: #6fa982;
-	--tone-success-soft: rgba(111, 169, 130, 0.15);
-	--tone-warn: #dba14e;
-	--tone-warn-soft: rgba(219, 161, 78, 0.15);
-	--tone-danger: #e06d63;
-	--tone-danger-soft: rgba(224, 109, 99, 0.15);
+	--tone-success: #7ec092;
+	--tone-success-soft: rgba(126, 192, 146, 0.12);
+	--tone-warn: #e8b15e;
+	--tone-warn-soft: rgba(232, 177, 94, 0.12);
+	--tone-danger: #f2867c;
+	--tone-danger-soft: rgba(242, 134, 124, 0.12);
 	--modal-scrim: rgba(8, 7, 6, 0.72);
 	--shadow-modal: 0 24px 60px -18px rgba(0, 0, 0, 0.65);
 }
@@ -90,6 +90,13 @@
 	input[type='radio'],
 	input[type='range'] {
 		accent-color: var(--brand-accent);
+	}
+
+	button:focus-visible,
+	select:focus-visible,
+	input:focus-visible {
+		outline: 2px solid color-mix(in srgb, var(--brand-accent) 45%, transparent);
+		outline-offset: 1px;
 	}
 
 	/* Subtle warm scrollbars */
