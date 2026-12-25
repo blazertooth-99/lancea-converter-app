@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { gsap } from 'gsap';
 	import { Upload, FolderOpen } from 'lucide-svelte';
+	import { prefersReducedMotion } from '$lib/utils/motion';
 
 	interface Props {
 		categoryLabel: string;
@@ -22,14 +23,14 @@
 
 	$effect(() => {
 		if (!zoneEl) return;
-		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const active = isDragOver;
 		const ctx = gsap.context(() => {
-			if (reduced) {
+			if (prefersReducedMotion()) {
 				gsap.set(zoneEl!, { scale: 1, opacity: 1 });
 				return;
 			}
 			gsap.to(zoneEl!, {
-				scale: isDragOver ? 1.008 : 1,
+				scale: active ? 1.006 : 1,
 				duration: 0.16,
 				ease: 'power2.out',
 				overwrite: 'auto'
@@ -41,7 +42,7 @@
 
 	let extensionsPreview = $derived(
 		acceptedExtensions
-			.slice(0, 7)
+			.slice(0, 8)
 			.map((ext) => ext.toUpperCase())
 			.join(' · ')
 	);
@@ -50,61 +51,62 @@
 <div
 	bind:this={zoneEl}
 	role="region"
-	aria-label="Area drag and drop file"
-	class="rounded-lg border border-dashed transition-colors {isDragOver
-		? 'border-emerald-400 bg-emerald-950/20'
-		: 'border-zinc-700/80 bg-zinc-900/40 hover:border-zinc-600'} {compact ? 'px-4 py-3' : 'px-6 py-10'}"
+	aria-label="Area seret dan lepas file"
+	class="rounded-xl border border-dashed transition-colors {isDragOver
+		? 'border-accent bg-accent-soft'
+		: 'border-line-strong bg-surface/75 hover:border-accent/45 hover:bg-surface'} {compact
+		? 'px-4 py-2.5'
+		: 'px-6 py-11'}"
 >
 	{#if compact}
 		<div class="flex items-center justify-between gap-4">
-			<div class="flex items-center gap-3">
+			<div class="flex min-w-0 items-center gap-3">
 				<div
-					class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300"
+					class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"
 				>
 					<Upload class="h-4 w-4" />
 				</div>
-				<div>
-					<div class="text-xs font-medium text-zinc-200">
+				<div class="min-w-0">
+					<div class="truncate text-xs font-medium text-ink">
 						{isDragOver
-							? 'Lepaskan file untuk masuk ke antrian batch'
+							? 'Lepaskan file untuk masuk ke antrian'
 							: `Seret & lepas file ${categoryLabel} ke sini`}
 					</div>
-					<div class="font-mono text-[10px] text-zinc-500">{extensionsPreview}</div>
+					<div class="truncate font-mono text-[10px] text-ink-muted">{extensionsPreview}</div>
 				</div>
 			</div>
 			<button
 				type="button"
 				onclick={onPickFiles}
-				class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-100 transition-colors hover:bg-zinc-700 focus-visible:ring-1 focus-visible:ring-emerald-500 focus-visible:outline-none"
+				class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
 			>
-				<FolderOpen class="h-3.5 w-3.5" />
+				<FolderOpen class="h-3.5 w-3.5 text-accent" />
 				Pilih File
 			</button>
 		</div>
 	{:else}
 		<div class="flex flex-col items-center justify-center text-center">
 			<div
-				class="mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-emerald-400"
+				class="mb-3.5 flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent"
 			>
 				<Upload class="h-5 w-5" />
 			</div>
-			<h2 class="text-sm font-medium text-zinc-100">
+			<h2 class="text-sm font-semibold text-ink">
 				{isDragOver
-					? 'Lepaskan file sekarang untuk menambahkan ke batch queue'
+					? 'Lepaskan file untuk menambahkan ke antrian'
 					: `Seret & lepas file ${categoryLabel} di sini`}
 			</h2>
-			<p class="mt-1 max-w-md text-xs text-zinc-400">
-				Path-only IPC — file dibaca langsung oleh Rust worker pool tanpa membebani memori browser.
-			</p>
-			<div class="mt-3 font-mono text-[11px] text-zinc-500">{extensionsPreview}</div>
+			<p class="mt-1.5 font-mono text-[11px] text-ink-muted">{extensionsPreview}</p>
 			<button
 				type="button"
 				onclick={onPickFiles}
-				class="mt-4 inline-flex items-center gap-2 rounded-md border border-zinc-700 bg-zinc-800 px-3.5 py-2 text-xs font-medium text-zinc-100 transition-colors hover:bg-zinc-700 focus-visible:ring-1 focus-visible:ring-emerald-500 focus-visible:outline-none"
+				class="mt-5 inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2 text-xs font-medium text-ink shadow-[0_1px_2px_rgba(31,27,23,0.05)] transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
 			>
-				<FolderOpen class="h-3.5 w-3.5" />
-				Pilih File dari Disk
-				<kbd class="ml-1 rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+				<FolderOpen class="h-3.5 w-3.5 text-accent" />
+				Pilih File
+				<kbd
+					class="ml-0.5 rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] text-ink-muted"
+				>
 					Ctrl+O
 				</kbd>
 			</button>

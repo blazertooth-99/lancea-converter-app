@@ -1,13 +1,27 @@
 <script lang="ts">
-	import { Camera, Globe, Film, FileText, Sparkles, Cpu, Layers, Settings } from 'lucide-svelte';
-	import type { CategoryId, PoolStats } from '$lib/types/job';
+	import { gsap } from 'gsap';
+	import {
+		Camera,
+		Globe,
+		Film,
+		FileText,
+		Sparkles,
+		Layers,
+		Settings,
+		Sun,
+		Moon
+	} from 'lucide-svelte';
+	import { animateSlideIndicator } from '$lib/utils/motion';
+	import type { CategoryId, PoolStats, ThemeMode } from '$lib/types/job';
 
 	interface Props {
 		activeCategory: CategoryId;
 		poolStats: PoolStats | null;
 		isDesktop: boolean;
+		theme?: ThemeMode;
 		activeWatchCount?: number;
 		onSelectCategory: (category: CategoryId) => void;
+		onToggleTheme?: () => void;
 		onOpenSettings: () => void;
 	}
 
@@ -15,172 +29,214 @@
 		activeCategory,
 		poolStats,
 		isDesktop,
+		theme = 'light',
 		activeWatchCount = 0,
 		onSelectCategory,
+		onToggleTheme = () => {},
 		onOpenSettings
 	}: Props = $props();
 
 	const primaryItems: Array<{
 		id: CategoryId;
 		label: string;
-		hint: string;
 		shortcut: string;
 		icon: typeof Camera;
 	}> = [
-		{ id: 'photo', label: 'Fotografi', hint: 'RAW, HEIC, AVIF', shortcut: '1', icon: Camera },
-		{ id: 'web', label: 'Web', hint: 'WebP, AVIF, SVG', shortcut: '2', icon: Globe },
-		{ id: 'video', label: 'Video & Audio', hint: 'MP4, MKV, MP3, GIF', shortcut: '3', icon: Film },
-		{ id: 'doc', label: 'Dokumen', hint: 'PDF, MD, HTML', shortcut: '4', icon: FileText }
+		{ id: 'photo', label: 'Fotografi', shortcut: '1', icon: Camera },
+		{ id: 'web', label: 'Web', shortcut: '2', icon: Globe },
+		{ id: 'video', label: 'Video & Audio', shortcut: '3', icon: Film },
+		{ id: 'doc', label: 'Dokumen', shortcut: '4', icon: FileText }
 	];
+
+	let navContainerEl: HTMLElement | undefined = $state();
+	let indicatorEl: HTMLSpanElement | undefined = $state();
+	let buttonEls: Partial<Record<CategoryId, HTMLButtonElement>> = {};
+	let hasPositioned = false;
+
+	function bindNavButton(node: HTMLButtonElement, id: CategoryId) {
+		buttonEls[id] = node;
+		return {
+			destroy() {
+				if (buttonEls[id] === node) {
+					delete buttonEls[id];
+				}
+			}
+		};
+	}
+
+	$effect(() => {
+		const current = activeCategory;
+		const container = navContainerEl;
+		const indicator = indicatorEl;
+		const target = buttonEls[current];
+		if (!container || !indicator || !target) return;
+
+		const immediate = !hasPositioned;
+		hasPositioned = true;
+
+		const ctx = gsap.context(() => {
+			animateSlideIndicator(indicator, target, immediate);
+		}, container);
+
+		const handleResize = () => {
+			const el = buttonEls[activeCategory];
+			if (indicator && el) {
+				animateSlideIndicator(indicator, el, true);
+			}
+		};
+		window.addEventListener('resize', handleResize);
+
+		return () => {
+			window.removeEventListener('resize', handleResize);
+			ctx.revert();
+		};
+	});
+
+	let poolSummary = $derived(
+		poolStats
+			? `CPU ${poolStats.cpuActive}/${poolStats.cpuConcurrency} · GPU ${poolStats.gpuAiActive}/${poolStats.gpuAiConcurrency}`
+			: 'Auto · 0/1'
+	);
 </script>
 
 <aside
-	class="flex h-full w-60 shrink-0 flex-col justify-between border-r border-zinc-800/90 bg-zinc-950 px-3 py-4"
+	class="flex h-full w-56 shrink-0 flex-col justify-between border-r border-line bg-sidebar px-3 py-4 select-none"
 >
 	<div class="space-y-6">
 		<!-- Brand Header -->
 		<div class="flex items-center gap-2.5 px-2">
 			<div
-				class="flex h-8 w-8 items-center justify-center rounded-md border border-zinc-700 bg-zinc-900 text-emerald-400"
+				class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-accent/15 bg-accent-soft text-accent"
 			>
 				<Layers class="h-4 w-4" />
 			</div>
 			<div class="min-w-0">
-				<div class="truncate text-sm font-semibold tracking-tight text-zinc-100">
-					Lancea Converter
-				</div>
-				<div class="text-[11px] text-zinc-500">Local Batch Engine</div>
+				<div class="truncate text-sm font-semibold tracking-tight text-ink">Lancea</div>
+				<div class="text-[11px] text-ink-muted">Konverter Lokal</div>
 			</div>
 		</div>
 
-		<!-- Primary 3 Categories -->
-		<nav aria-label="Kategori utama" class="space-y-1">
-			<div class="px-2 pb-1 text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
-				Kategori
+		<!-- Navigation with Sliding Active Rail -->
+		<nav bind:this={navContainerEl} aria-label="Kategori konversi" class="relative space-y-0.5">
+			<span
+				bind:this={indicatorEl}
+				aria-hidden="true"
+				class="pointer-events-none absolute top-0 left-0 h-[18px] w-[3px] rounded-full bg-accent opacity-0"
+			></span>
+
+			<div class="px-2.5 pb-1.5 text-[10px] font-medium tracking-wider text-ink-muted uppercase">
+				Workspace
 			</div>
+
 			{#each primaryItems as item}
 				{@const Icon = item.icon}
 				{@const isActive = activeCategory === item.id}
 				<button
 					type="button"
+					use:bindNavButton={item.id}
 					onclick={() => onSelectCategory(item.id)}
-					class="group flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left transition-colors focus-visible:ring-1 focus-visible:ring-emerald-500 focus-visible:outline-none {isActive
-						? 'border border-zinc-700/80 bg-zinc-900 text-zinc-100'
-						: 'border border-transparent text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200'}"
+					aria-current={isActive ? 'page' : undefined}
+					class="group flex w-full items-center justify-between rounded-lg py-2 pr-2.5 pl-3 text-left text-[13px] transition-colors focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none {isActive
+						? 'bg-surface font-medium text-ink shadow-[0_1px_2px_rgba(31,27,23,0.06)]'
+						: 'text-ink-secondary hover:bg-surface-subtle/75 hover:text-ink'}"
 				>
-					<div class="flex min-w-0 items-center gap-2.5">
+					<span class="flex min-w-0 items-center gap-2.5">
 						<Icon
-							class="h-4 w-4 shrink-0 {isActive
-								? 'text-emerald-400'
-								: 'text-zinc-500 group-hover:text-zinc-300'}"
+							class="h-4 w-4 shrink-0 transition-colors {isActive
+								? 'text-accent'
+								: 'text-ink-muted group-hover:text-ink-secondary'}"
 						/>
-						<div class="min-w-0">
-							<div class="truncate text-xs font-medium">{item.label}</div>
-							<div class="truncate text-[10px] text-zinc-500">{item.hint}</div>
-						</div>
-					</div>
+						<span class="truncate">{item.label}</span>
+					</span>
 					<kbd
-						class="rounded border border-zinc-800 bg-zinc-900/80 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500"
+						class="rounded px-1.5 py-0.5 font-mono text-[10px] {isActive
+							? 'bg-surface-subtle text-ink-secondary'
+							: 'text-ink-muted'}"
 					>
 						{item.shortcut}
 					</kbd>
 				</button>
 			{/each}
-		</nav>
 
-		<!-- AI Studio Tab -->
-		<div class="space-y-1 border-t border-zinc-800/80 pt-4">
-			<div class="px-2 pb-1 text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
-				Dedicated GPU Queue
-			</div>
+			<div class="my-2.5 border-t border-line"></div>
+
 			<button
 				type="button"
+				use:bindNavButton={'ai'}
 				onclick={() => onSelectCategory('ai')}
-				class="group flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left transition-colors focus-visible:ring-1 focus-visible:ring-emerald-500 focus-visible:outline-none {activeCategory ===
+				aria-current={activeCategory === 'ai' ? 'page' : undefined}
+				class="group flex w-full items-center justify-between rounded-lg py-2 pr-2.5 pl-3 text-left text-[13px] transition-colors focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none {activeCategory ===
 				'ai'
-					? 'border border-emerald-500/40 bg-emerald-950/30 text-zinc-100'
-					: 'border border-transparent text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200'}"
+					? 'bg-surface font-medium text-ink shadow-[0_1px_2px_rgba(31,27,23,0.06)]'
+					: 'text-ink-secondary hover:bg-surface-subtle/75 hover:text-ink'}"
 			>
-				<div class="flex min-w-0 items-center gap-2.5">
+				<span class="flex min-w-0 items-center gap-2.5">
 					<Sparkles
-						class="h-4 w-4 shrink-0 {activeCategory === 'ai'
-							? 'text-emerald-400'
-							: 'text-zinc-500 group-hover:text-zinc-300'}"
+						class="h-4 w-4 shrink-0 transition-colors {activeCategory === 'ai'
+							? 'text-accent'
+							: 'text-ink-muted group-hover:text-ink-secondary'}"
 					/>
-					<div class="min-w-0">
-						<div class="truncate text-xs font-medium">AI Studio</div>
-						<div class="truncate text-[10px] text-zinc-500">Upscale, Denoise (1x GPU)</div>
-					</div>
-				</div>
+					<span class="truncate">AI Studio</span>
+				</span>
 				<kbd
-					class="rounded border border-zinc-800 bg-zinc-900/80 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500"
+					class="rounded px-1.5 py-0.5 font-mono text-[10px] {activeCategory === 'ai'
+						? 'bg-surface-subtle text-ink-secondary'
+						: 'text-ink-muted'}"
 				>
 					5
 				</kbd>
 			</button>
-		</div>
+		</nav>
 	</div>
 
-	<!-- Worker Pool Telemetry -->
-	<div class="space-y-2 rounded-md border border-zinc-800/90 bg-zinc-900/50 p-2.5">
-		<div class="flex items-center justify-between text-[11px] font-medium text-zinc-300">
-			<span class="flex items-center gap-1.5">
-				<Cpu class="h-3.5 w-3.5 text-zinc-400" />
-				Worker Pools
-			</span>
-			<span
-				class="rounded px-1.5 py-0.5 text-[10px] font-medium {isDesktop
-					? 'bg-emerald-500/15 text-emerald-400'
-					: 'bg-amber-500/15 text-amber-400'}"
-			>
-				{isDesktop ? 'Tauri IPC' : 'Preview'}
-			</span>
-		</div>
-
-		<div class="grid grid-cols-2 gap-1.5 font-mono text-[11px] tabular-nums">
-			<div class="rounded border border-zinc-800 bg-zinc-950/70 px-2 py-1">
-				<div class="text-[9px] text-zinc-500 uppercase">CPU Pool</div>
-				<div class="text-zinc-200">
-					{#if poolStats}
-						{poolStats.cpuActive}/{poolStats.cpuConcurrency}
-					{:else}
-						Auto
-					{/if}
-				</div>
-			</div>
-			<div class="rounded border border-zinc-800 bg-zinc-950/70 px-2 py-1">
-				<div class="text-[9px] text-zinc-500 uppercase">GPU/AI</div>
-				<div class="text-zinc-200">
-					{#if poolStats}
-						{poolStats.gpuAiActive}/{poolStats.gpuAiConcurrency}
-					{:else}
-						0/1
-					{/if}
-				</div>
-			</div>
-		</div>
-
-		<div class="flex items-center justify-between text-[10px] text-zinc-500">
-			<span>Ctrl+O Tambah</span>
-			<span>Ctrl+↵ Mulai</span>
-		</div>
-
-		<button
-			type="button"
-			onclick={onOpenSettings}
-			class="flex w-full items-center justify-between rounded border border-zinc-800 bg-zinc-950/80 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-zinc-100 focus-visible:ring-1 focus-visible:ring-emerald-500 focus-visible:outline-none"
+	<!-- Quiet Footer: Status + Settings + Theme Toggle -->
+	<div class="space-y-2 border-t border-line pt-3">
+		<div
+			class="flex items-center justify-between gap-2 px-1.5 text-[11px] text-ink-muted"
+			title="Status mesin konversi lokal ({poolSummary})"
 		>
-			<span class="flex items-center gap-1.5">
-				<Settings class="h-3.5 w-3.5 text-zinc-400" />
-				Pengaturan & Lisensi
+			<span class="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
+				<span
+					class="h-1.5 w-1.5 rounded-full {isDesktop ? 'bg-success' : 'bg-warn'}"
+					aria-hidden="true"
+				></span>
+				{isDesktop ? 'Siap' : 'Preview'}
 			</span>
-			{#if activeWatchCount > 0}
-				<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
-					{activeWatchCount}W
+			<span class="truncate font-mono text-[10px] tabular-nums">{poolSummary}</span>
+		</div>
+
+		<div class="flex items-center gap-1.5">
+			<button
+				type="button"
+				onclick={onOpenSettings}
+				class="flex min-w-0 flex-1 items-center justify-between rounded-lg border border-line bg-surface/85 px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
+			>
+				<span class="flex min-w-0 items-center gap-1.5">
+					<Settings class="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+					<span class="truncate">Pengaturan</span>
 				</span>
-			{:else}
-				<kbd class="font-mono text-[10px] text-zinc-500">Ctrl+,</kbd>
-			{/if}
-		</button>
+				{#if activeWatchCount > 0}
+					<span
+						class="shrink-0 rounded-full bg-success-soft px-1.5 py-0.5 font-mono text-[10px] text-success tabular-nums"
+					>
+						{activeWatchCount}W
+					</span>
+				{/if}
+			</button>
+
+			<button
+				type="button"
+				onclick={onToggleTheme}
+				aria-label={theme === 'dark' ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
+				title={theme === 'dark' ? 'Tema Terang (Warm Linen)' : 'Tema Gelap (Warm Espresso)'}
+				class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface/85 text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
+			>
+				{#if theme === 'dark'}
+					<Sun class="h-3.5 w-3.5" />
+				{:else}
+					<Moon class="h-3.5 w-3.5" />
+				{/if}
+			</button>
+		</div>
 	</div>
 </aside>
