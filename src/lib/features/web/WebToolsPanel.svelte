@@ -107,20 +107,16 @@
 	}
 </script>
 
-<section
-	aria-label="Web Image & Vector Controls"
-	class="space-y-3 rounded-lg border border-zinc-800/90 bg-zinc-900/40 p-3.5"
->
+<div aria-label="Opsi Gambar Web & Vektor" class="space-y-3 text-xs">
 	<!-- Advanced Codec & Vector Toggles -->
 	<div class="flex flex-wrap items-center justify-between gap-3">
-		<div class="flex flex-wrap items-center gap-4 text-xs text-zinc-300">
+		<div class="flex flex-wrap items-center gap-4 text-ink-secondary">
 			<label class="inline-flex cursor-pointer items-center gap-1.5">
 				<input
 					type="checkbox"
 					checked={options.reversibleJxl}
 					onchange={(e) =>
 						onChangeOptions({ ...options, reversibleJxl: e.currentTarget.checked })}
-					class="accent-emerald-500"
 				/>
 				<span>JPG → JXL Reversibel</span>
 			</label>
@@ -131,7 +127,6 @@
 					checked={options.losslessWebp}
 					onchange={(e) =>
 						onChangeOptions({ ...options, losslessWebp: e.currentTarget.checked })}
-					class="accent-emerald-500"
 				/>
 				<span>WebP Lossless</span>
 			</label>
@@ -141,19 +136,18 @@
 					type="checkbox"
 					checked={options.png8}
 					onchange={(e) => onChangeOptions({ ...options, png8: e.currentTarget.checked })}
-					class="accent-emerald-500"
 				/>
 				<span>PNG8 (pngquant)</span>
 			</label>
 
-			<label class="inline-flex items-center gap-1.5 text-zinc-400">
+			<label class="inline-flex items-center gap-2 text-ink-muted">
 				<span>SVG Scale</span>
 				<select
 					aria-label="Skala rasterisasi SVG"
 					value={options.svgScale}
 					onchange={(e) =>
 						onChangeOptions({ ...options, svgScale: Number(e.currentTarget.value) })}
-					class="rounded border border-zinc-700 bg-zinc-950 px-1.5 py-0.5 font-mono text-[11px] text-zinc-100 focus:border-emerald-500 focus:outline-none"
+					class="rounded-md border border-line-strong bg-canvas px-2 py-1 font-mono text-[11px] text-ink focus:border-accent focus:outline-none"
 				>
 					<option value={1}>1x</option>
 					<option value={2}>2x (Retina)</option>
@@ -169,9 +163,9 @@
 				type="button"
 				disabled={busyTool !== null}
 				onclick={() => void runSrcsetPack()}
-				class="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-zinc-700 disabled:opacity-50"
+				class="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-2.5 py-1.5 text-[11px] font-medium text-ink transition-colors hover:bg-surface-subtle disabled:opacity-50"
 			>
-				<ImageIcon class="h-3.5 w-3.5 text-emerald-400" />
+				<ImageIcon class="h-3.5 w-3.5 text-accent" />
 				{busyTool === 'srcset' ? 'Membuat srcset...' : 'Paket srcset (480–1920w)'}
 			</button>
 
@@ -179,28 +173,26 @@
 				type="button"
 				disabled={busyTool !== null}
 				onclick={() => void runIconPack()}
-				class="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-zinc-700 disabled:opacity-50"
+				class="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-2.5 py-1.5 text-[11px] font-medium text-ink transition-colors hover:bg-surface-subtle disabled:opacity-50"
 			>
-				<Grid2x2 class="h-3.5 w-3.5 text-emerald-400" />
+				<Grid2x2 class="h-3.5 w-3.5 text-accent" />
 				{busyTool === 'icons' ? 'Membuat ikon...' : 'Paket Ikon Web'}
 			</button>
 		</div>
 	</div>
 
 	{#if toolError}
-		<div
-			class="flex items-center gap-2 rounded border border-red-500/30 bg-red-950/30 px-2.5 py-1.5 text-[11px] text-red-300"
-		>
+		<div class="flex items-center gap-2 rounded-lg bg-danger-soft px-3 py-2 text-[11px] text-danger">
 			<AlertCircle class="h-3.5 w-3.5 shrink-0" />
 			<span>{toolError}</span>
 		</div>
 	{/if}
 
 	{#if srcsetResult}
-		<div class="space-y-2 rounded-md border border-zinc-800 bg-zinc-950/80 p-3">
+		<div class="space-y-2 border-t border-line pt-3">
 			<div class="flex items-center justify-between gap-2">
-				<div class="flex items-center gap-2 text-xs font-medium text-zinc-200">
-					<Code2 class="h-3.5 w-3.5 text-emerald-400" />
+				<div class="flex items-center gap-2 font-medium text-ink">
+					<Code2 class="h-3.5 w-3.5 text-accent" />
 					<span>
 						Snippet &lt;picture&gt; ({srcsetResult.variants.length} file, sumber
 						{srcsetResult.sourceWidth}×{srcsetResult.sourceHeight})
@@ -209,10 +201,10 @@
 				<button
 					type="button"
 					onclick={() => void copySnippet(srcsetResult!.pictureHtml, 'picture')}
-					class="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-200 hover:bg-zinc-800"
+					class="inline-flex items-center gap-1 rounded-md border border-line-strong bg-canvas px-2 py-1 text-[11px] text-ink-secondary hover:bg-surface-subtle hover:text-ink"
 				>
 					{#if copiedKind === 'picture'}
-						<Check class="h-3 w-3 text-emerald-400" />
+						<Check class="h-3 w-3 text-success" />
 						Disalin
 					{:else}
 						<Copy class="h-3 w-3" />
@@ -221,24 +213,24 @@
 				</button>
 			</div>
 			<pre
-				class="overflow-x-auto rounded border border-zinc-800/80 bg-zinc-900/70 p-2 font-mono text-[11px] text-zinc-300">{srcsetResult.pictureHtml}</pre>
+				class="overflow-x-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-[11px] text-ink-secondary">{srcsetResult.pictureHtml}</pre>
 		</div>
 	{/if}
 
 	{#if iconPackResult}
-		<div class="space-y-2 rounded-md border border-zinc-800 bg-zinc-950/80 p-3">
+		<div class="space-y-2 border-t border-line pt-3">
 			<div class="flex items-center justify-between gap-2">
-				<div class="text-xs font-medium text-zinc-200">
+				<div class="font-medium text-ink">
 					Paket Ikon Web ({iconPackResult.icons.length} ukuran · total
 					{formatBytes(iconPackResult.icons.reduce((s, i) => s + i.sizeBytes, 0))})
 				</div>
 				<button
 					type="button"
 					onclick={() => void copySnippet(iconPackResult!.htmlLinks, 'icons')}
-					class="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-200 hover:bg-zinc-800"
+					class="inline-flex items-center gap-1 rounded-md border border-line-strong bg-canvas px-2 py-1 text-[11px] text-ink-secondary hover:bg-surface-subtle hover:text-ink"
 				>
 					{#if copiedKind === 'icons'}
-						<Check class="h-3 w-3 text-emerald-400" />
+						<Check class="h-3 w-3 text-success" />
 						Disalin
 					{:else}
 						<Copy class="h-3 w-3" />
@@ -247,7 +239,7 @@
 				</button>
 			</div>
 			<pre
-				class="overflow-x-auto rounded border border-zinc-800/80 bg-zinc-900/70 p-2 font-mono text-[11px] text-zinc-300">{iconPackResult.htmlLinks}</pre>
+				class="overflow-x-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-[11px] text-ink-secondary">{iconPackResult.htmlLinks}</pre>
 		</div>
 	{/if}
-</section>
+</div>

@@ -118,50 +118,45 @@
 	}
 </script>
 
-<section
-	aria-label="Office, Typst, Offline OCR & Table Extractor"
-	class="space-y-3 rounded-lg border border-zinc-800/90 bg-zinc-900/40 p-3.5"
->
+<div aria-label="OCR Offline & Ekstraktor Tabel" class="space-y-3 text-xs">
 	<!-- Gentle Metric-Compatible Font Warning -->
 	{#if docEnv?.fonts.warning}
-		<div
-			class="flex items-start gap-2 rounded border border-amber-500/30 bg-amber-950/25 px-2.5 py-2 text-[11px] text-amber-200"
-		>
-			<AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+		<div class="flex items-start gap-2 rounded-lg bg-warn-soft px-3 py-2 text-[11px] text-warn">
+			<AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
 			<span>{docEnv.fonts.warning}</span>
 		</div>
 	{/if}
 
-	<!-- Runtime Capability Badges -->
+	<!-- Runtime Capability Pills -->
 	{#if docEnv || ocrEnv}
-		<div class="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+		<div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
 			<span
-				class="rounded border px-2 py-0.5 {docEnv?.libreofficePath
-					? 'border-emerald-500/30 bg-emerald-950/30 text-emerald-300'
-					: 'border-zinc-800 bg-zinc-950 text-zinc-500'}"
+				class="rounded-md px-2 py-0.5 {docEnv?.libreofficePath
+					? 'bg-success-soft text-success'
+					: 'bg-surface-subtle text-ink-muted'}"
 			>
-				LibreOffice: {docEnv?.libreofficePath ? 'Siap' : 'Tidak terdeteksi'}
+				LibreOffice: {docEnv?.libreofficePath ? 'Siap' : 'Opsional'}
 			</span>
 			<span
-				class="rounded border px-2 py-0.5 {docEnv?.typstPath
-					? 'border-emerald-500/30 bg-emerald-950/30 text-emerald-300'
-					: 'border-zinc-800 bg-zinc-950 text-zinc-500'}"
+				class="rounded-md px-2 py-0.5 {docEnv?.typstPath
+					? 'bg-success-soft text-success'
+					: 'bg-surface-subtle text-ink-muted'}"
 			>
-				Typst (MD→PDF): {docEnv?.typstPath ? 'Siap' : 'Opsional'}
+				Typst: {docEnv?.typstPath ? 'Siap' : 'Opsional'}
 			</span>
 			<span
-				class="rounded border px-2 py-0.5 {ocrEnv?.tesseractPath
-					? 'border-emerald-500/30 bg-emerald-950/30 text-emerald-300'
-					: 'border-zinc-800 bg-zinc-950 text-zinc-500'}"
+				class="rounded-md px-2 py-0.5 {ocrEnv?.tesseractPath
+					? 'bg-success-soft text-success'
+					: 'bg-surface-subtle text-ink-muted'}"
 			>
-				Tesseract: {ocrEnv?.tesseractPath ? 'Siap' : 'Tidak terdeteksi'}
+				Tesseract: {ocrEnv?.tesseractPath ? 'Siap' : 'Opsional'}
 			</span>
 			<span
-				class="rounded border px-2 py-0.5 {ocrEnv?.rapidocrModelsPresent
-					? 'border-emerald-500/30 bg-emerald-950/30 text-emerald-300'
-					: 'border-zinc-800 bg-zinc-950 text-zinc-500'}"
+				class="rounded-md px-2 py-0.5 {ocrEnv?.rapidocrModelsPresent
+					? 'bg-success-soft text-success'
+					: 'bg-surface-subtle text-ink-muted'}"
 			>
-				RapidOCR (ort): {ocrEnv?.rapidocrModelsPresent ? 'Model Siap' : 'Model belum diunduh'}
+				RapidOCR: {ocrEnv?.rapidocrModelsPresent ? 'Siap' : 'Belum diunduh'}
 			</span>
 		</div>
 	{/if}
@@ -169,36 +164,36 @@
 	<!-- Dual Offline OCR & PDF Table Extractor Controls -->
 	<div class="grid gap-3 md:grid-cols-2">
 		<!-- Dual Offline OCR -->
-		<div class="space-y-2 rounded-md border border-zinc-800 bg-zinc-950/70 p-3">
-			<div class="flex items-center justify-between">
-				<div class="flex items-center gap-1.5 text-xs font-medium text-zinc-200">
-					<ScanText class="h-3.5 w-3.5 text-emerald-400" />
-					<span>Dual Offline OCR</span>
+		<div class="space-y-2.5 rounded-lg bg-canvas/85 p-3">
+			<div class="flex items-center justify-between gap-2">
+				<div class="flex items-center gap-1.5 font-medium text-ink">
+					<ScanText class="h-3.5 w-3.5 text-accent" />
+					<span>OCR Offline</span>
 				</div>
 				<button
 					type="button"
 					disabled={busyTool !== null}
 					onclick={() => void handleRunOcr()}
-					class="rounded border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-zinc-100 hover:bg-zinc-700 disabled:opacity-50"
+					class="rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:bg-surface-subtle disabled:opacity-50"
 				>
 					{busyTool === 'ocr' ? 'Memindai...' : 'Pilih File & OCR'}
 				</button>
 			</div>
 
-			<div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+			<div class="flex flex-wrap items-center gap-2 text-[11px]">
 				<select
 					aria-label="Pilih mesin OCR"
 					bind:value={ocrEngine}
-					class="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+					class="rounded-md border border-line-strong bg-surface px-2 py-1 text-xs text-ink focus:border-accent focus:outline-none"
 				>
 					<option value="tesseract">Tesseract (Scan Bersih · ID/EN)</option>
-					<option value="rapidOcr">RapidOCR via ort (Noise / Low-Res)</option>
+					<option value="rapidOcr">RapidOCR (Noise / Low-Res)</option>
 				</select>
 
 				<select
 					aria-label="Format output OCR"
 					bind:value={ocrFormat}
-					class="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+					class="rounded-md border border-line-strong bg-surface px-2 py-1 text-xs text-ink focus:border-accent focus:outline-none"
 				>
 					<option value="searchablePdf">Searchable PDF</option>
 					<option value="txt">Plain Text (.txt)</option>
@@ -209,7 +204,7 @@
 					<select
 						aria-label="Bahasa Tesseract OCR"
 						bind:value={ocrLanguages}
-						class="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 font-mono text-[11px] text-zinc-100 focus:border-emerald-500 focus:outline-none"
+						class="rounded-md border border-line-strong bg-surface px-2 py-1 font-mono text-[11px] text-ink focus:border-accent focus:outline-none"
 					>
 						<option value="ind+eng">ind+eng</option>
 						<option value="ind">ind</option>
@@ -219,28 +214,28 @@
 			</div>
 		</div>
 
-		<!-- Optional PDF Table Extractor Sidecar (MIT) -->
-		<div class="space-y-2 rounded-md border border-zinc-800 bg-zinc-950/70 p-3">
-			<div class="flex items-center justify-between">
-				<div class="flex items-center gap-1.5 text-xs font-medium text-zinc-200">
-					<Table2 class="h-3.5 w-3.5 text-emerald-400" />
-					<span>Ekstraktor Tabel PDF (Sidecar MIT)</span>
+		<!-- PDF Table Extractor -->
+		<div class="space-y-2.5 rounded-lg bg-canvas/85 p-3">
+			<div class="flex items-center justify-between gap-2">
+				<div class="flex items-center gap-1.5 font-medium text-ink">
+					<Table2 class="h-3.5 w-3.5 text-accent" />
+					<span>Ekstraktor Tabel PDF</span>
 				</div>
 				<button
 					type="button"
 					disabled={busyTool !== null}
 					onclick={() => void handleExtractTables()}
-					class="rounded border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-zinc-100 hover:bg-zinc-700 disabled:opacity-50"
+					class="rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:bg-surface-subtle disabled:opacity-50"
 				>
-					{busyTool === 'table' ? 'Mengekstrak...' : 'Ekstrak Tabel PDF'}
+					{busyTool === 'table' ? 'Mengekstrak...' : 'Ekstrak Tabel'}
 				</button>
 			</div>
 
-			<div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+			<div class="flex flex-wrap items-center gap-2 text-[11px]">
 				<select
 					aria-label="Backend ekstraktor tabel"
 					bind:value={tableBackend}
-					class="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+					class="rounded-md border border-line-strong bg-surface px-2 py-1 text-xs text-ink focus:border-accent focus:outline-none"
 				>
 					<option value="pdfplumber">pdfplumber (MIT)</option>
 					<option value="docling">Docling (MIT)</option>
@@ -249,7 +244,7 @@
 				<select
 					aria-label="Format output tabel"
 					bind:value={tableFormat}
-					class="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 font-mono text-xs text-zinc-100 uppercase focus:border-emerald-500 focus:outline-none"
+					class="rounded-md border border-line-strong bg-surface px-2 py-1 font-mono text-xs text-ink uppercase focus:border-accent focus:outline-none"
 				>
 					<option value="xlsx">XLSX</option>
 					<option value="csv">CSV</option>
@@ -259,17 +254,15 @@
 	</div>
 
 	{#if errorMsg}
-		<div
-			class="flex items-center gap-2 rounded border border-red-500/30 bg-red-950/30 px-2.5 py-1.5 text-[11px] text-red-300"
-		>
+		<div class="flex items-center gap-2 rounded-lg bg-danger-soft px-3 py-2 text-[11px] text-danger">
 			<AlertCircle class="h-3.5 w-3.5 shrink-0" />
 			<span>{errorMsg}</span>
 		</div>
 	{/if}
 
 	{#if ocrResult}
-		<div class="space-y-1.5 rounded-md border border-emerald-500/30 bg-emerald-950/20 p-2.5 text-xs">
-			<div class="flex items-center gap-1.5 font-medium text-emerald-300">
+		<div class="space-y-2 rounded-lg bg-success-soft p-3 text-xs">
+			<div class="flex items-center gap-1.5 font-medium text-success tabular-nums">
 				<CheckCircle2 class="h-3.5 w-3.5" />
 				<span>
 					OCR Selesai ({ocrResult.engine}) · {formatBytes(ocrResult.outputBytes)} · {ocrResult.durationMs}ms
@@ -277,20 +270,20 @@
 			</div>
 			{#if ocrResult.previewText}
 				<pre
-					class="max-h-28 overflow-auto rounded border border-zinc-800 bg-zinc-950/80 p-2 font-mono text-[11px] whitespace-pre-wrap text-zinc-300">{ocrResult.previewText}</pre>
+					class="max-h-28 overflow-auto rounded-md border border-line bg-surface p-2 font-mono text-[11px] whitespace-pre-wrap text-ink-secondary">{ocrResult.previewText}</pre>
 			{/if}
 		</div>
 	{/if}
 
 	{#if tableResult}
 		<div
-			class="flex items-center gap-2 rounded border border-emerald-500/30 bg-emerald-950/25 px-2.5 py-1.5 font-mono text-[11px] text-emerald-300"
+			class="flex items-center gap-2 rounded-lg bg-success-soft px-3 py-2 font-mono text-[11px] text-success tabular-nums"
 		>
 			<CheckCircle2 class="h-3.5 w-3.5 shrink-0" />
 			<span>
-				Tabel PDF berhasil diekstrak ({tableResult.backend} → {tableResult.format.toUpperCase()},
+				Tabel PDF diekstrak ({tableResult.backend} → {tableResult.format.toUpperCase()},
 				{formatBytes(tableResult.outputBytes)})
 			</span>
 		</div>
 	{/if}
-</section>
+</div>

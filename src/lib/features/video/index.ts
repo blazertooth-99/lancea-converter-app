@@ -8,8 +8,7 @@ export const FRAME_OUTPUT_FORMATS = ['jpg'];
 export const VIDEO_FEATURE: FeatureDomainConfig = {
 	id: 'video',
 	label: 'Video & Audio',
-	shortDescription:
-		'FFmpeg sidecar GPU HWAccel fallback (NVENC/QSV/AMF/VT/VAAPI/CPU), Remux, Visually Lossless & 2-Pass Web',
+	shortDescription: 'Transcode video & audio lokal dengan akselerasi hardware',
 	acceptedExtensions: VIDEO_INPUT_EXTENSIONS,
 	defaultTargetFormat: 'mp4',
 	targetFormats: [...VIDEO_OUTPUT_FORMATS, ...AUDIO_OUTPUT_FORMATS, ...FRAME_OUTPUT_FORMATS],

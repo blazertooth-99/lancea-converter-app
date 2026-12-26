@@ -22,11 +22,13 @@ Zero cloud uploads. Zero database servers. Strictly offline runtime CSP.
 
 ## Preview
 
-### Desktop Batch Workspace (Photography RAW, Web, Video & Documents)
-![Lancea Converter Desktop Workspace](docs/assets/preview-workspace.png)
+### Quiet Studio Workspace — Warm Linen Light (Default)
+Minimalist batch workspace with progressive disclosure category options, slim navigation with GSAP active rail, and warm terracotta/sage accents.
+![Lancea Converter Desktop Workspace — Warm Linen Light](docs/assets/preview-workspace.png)
 
-### Offline AI Studio (ONNX Model Manager, Background Removal & Smart Canvas)
-![Lancea Converter AI Studio](docs/assets/preview-ai-studio.png)
+### Offline AI Studio — Warm Espresso Dark
+1-click Warm Espresso Dark mode with flattened hairline panels, segmented AI task switcher, offline ONNX model manager, and Smart Canvas controls.
+![Lancea Converter AI Studio — Warm Espresso Dark](docs/assets/preview-ai-studio.png)
 
 ---
 
@@ -97,6 +99,7 @@ Most online converters throttle file sizes, upload private photos and documents 
 - **Dual Offline OCR & Table Extraction**: **Tesseract** (`ind+eng` for clean scans) + **RapidOCR** via `ort` (noisy/low-res scans) for Searchable PDF, `.txt`, and `.md`, plus optional MIT `pdfplumber`/`docling` PDF table extraction to `.xlsx`/`.csv`.
 
 ### 6. Automation & Desktop Ergonomics
+- **Quiet Studio Warm Dual-Theme UI**: Default **Warm Linen Light** palette with a 1-click **Warm Espresso Dark** toggle persisted across sessions and synced to the Offline PDF Editor, calibrated to WCAG AA contrast (≥ 4.5:1) with progressive disclosure option panels and GPU-composited GSAP micro-motion (`prefers-reduced-motion` aware).
 - **Watch Folder (`notify` v7)**: Monitors chosen folders with file-stability debouncing (`wait_until_file_stable`), loop prevention (`.lancea.part` & output suffixes), and automatic batch dispatch.
 - **Preset Manager**: Create, edit, delete, apply, export JSON, and import JSON presets across all 5 categories.
 - **OS "Open With" Integration**: Native file associations (`bundle.fileAssociations`) enqueue files directly into the workspace on launch.

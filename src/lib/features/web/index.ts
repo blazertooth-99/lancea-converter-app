@@ -3,7 +3,7 @@ import type { FeatureDomainConfig } from '../photo';
 export const WEB_FEATURE: FeatureDomainConfig = {
 	id: 'web',
 	label: 'Web',
-	shortDescription: 'WebP, AVIF, JXL, MozJPEG, OxiPNG/PNG8, SVG <-> Raster, srcset & Icon Pack',
+	shortDescription: 'Optimasi gambar web, SVG, srcset & paket ikon',
 	acceptedExtensions: [
 		'png',
 		'jpg',

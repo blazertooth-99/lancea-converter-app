@@ -50,6 +50,7 @@ import {
 	type PdfToolkitReport,
 	type PhotoRawOptions,
 	type PoolStats,
+	type ThemeMode,
 	type VideoEngineOptions,
 	type VideoHardwareReport,
 	type WatchFolderFileEvent,
@@ -58,6 +59,21 @@ import {
 	type WebEngineOptions,
 	type WorkerPoolKind
 } from '$lib/types/job';
+
+export const THEME_STORAGE_KEY = 'lancea_theme_v1';
+
+export function applyThemeToDocument(mode: ThemeMode): void {
+	if (typeof document !== 'undefined') {
+		document.documentElement.dataset.theme = mode;
+	}
+	try {
+		if (typeof localStorage !== 'undefined') {
+			localStorage.setItem(THEME_STORAGE_KEY, mode);
+		}
+	} catch {
+		// Ignore storage restrictions
+	}
+}
 
 export const CATEGORY_MAP: Record<CategoryId, FeatureDomainConfig> = {
 	photo: PHOTO_FEATURE,
@@ -140,6 +156,7 @@ class BatchQueueStore {
 	activeWatchers = $state<WatchRuleStatus[]>([]);
 
 	activeCategory = $derived<CategoryId>(this.preferences.activeCategory);
+	theme = $derived<ThemeMode>(this.preferences.theme === 'dark' ? 'dark' : 'light');
 	activeFeature = $derived<FeatureDomainConfig>(CATEGORY_MAP[this.activeCategory]);
 	activeTargetFormat = $derived<string>(
 		this.preferences.targetFormatByCategory[this.activeCategory] ??
@@ -181,6 +198,7 @@ class BatchQueueStore {
 			getPoolStats().catch(() => null)
 		]);
 		this.preferences = prefs;
+		applyThemeToDocument(this.theme);
 		this.history = history;
 		this.poolStats = stats;
 		this.isHydrated = true;
@@ -189,6 +207,16 @@ class BatchQueueStore {
 		void this.refreshPdfToolkit();
 		void this.restoreWatchRules();
 		void this.consumeOpenWithFiles();
+	}
+
+	async setTheme(mode: ThemeMode): Promise<void> {
+		this.preferences = { ...this.preferences, theme: mode };
+		applyThemeToDocument(mode);
+		await savePreferences(this.preferences);
+	}
+
+	async toggleTheme(): Promise<void> {
+		await this.setTheme(this.theme === 'dark' ? 'light' : 'dark');
 	}
 
 	async restoreWatchRules(): Promise<void> {

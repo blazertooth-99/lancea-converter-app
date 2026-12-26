@@ -99,17 +99,15 @@
 
 <div class="space-y-4">
 	<div>
-		<h3 class="text-xs font-semibold text-zinc-100">Watch Folder Otomatis (notify + Debounce)</h3>
-		<p class="text-[11px] text-zinc-500">
-			File baru yang masuk ke folder pantauan akan ditunggu hingga selesai disalin (stabil) lalu
-			dikonversi otomatis sesuai preset.
+		<h3 class="text-sm font-semibold text-ink">Watch Folder Otomatis</h3>
+		<p class="mt-0.5 text-xs text-ink-muted">
+			File baru yang masuk ke folder pantauan akan ditunggu hingga selesai disalin lalu dikonversi
+			otomatis sesuai preset.
 		</p>
 	</div>
 
 	{#if errorMsg}
-		<div
-			class="flex items-center gap-2 rounded border border-red-500/30 bg-red-950/30 px-2.5 py-1.5 text-[11px] text-red-300"
-		>
+		<div class="flex items-center gap-2 rounded-lg bg-danger-soft px-3 py-2 text-[11px] text-danger">
 			<AlertCircle class="h-3.5 w-3.5 shrink-0" />
 			<span>{errorMsg}</span>
 		</div>
@@ -117,22 +115,23 @@
 
 	<form
 		onsubmit={handleAddRule}
-		class="space-y-2.5 rounded-md border border-zinc-800 bg-zinc-900/50 p-3 text-xs"
+		class="space-y-3 rounded-xl border border-line bg-canvas p-3.5 text-xs"
 	>
-		<div class="grid gap-2 sm:grid-cols-2">
+		<div class="grid gap-2.5 sm:grid-cols-2">
 			<div class="space-y-1">
-				<span class="text-[11px] text-zinc-400">Folder Pantauan</span>
+				<span class="text-[11px] font-medium text-ink-secondary">Folder Pantauan</span>
 				<div class="flex gap-1.5">
 					<input
 						type="text"
 						bind:value={folderPath}
 						placeholder="D:\Inbox\Exports"
-						class="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 font-mono text-[11px] text-zinc-100 focus:border-emerald-500 focus:outline-none"
+						class="min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-[11px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
 					/>
 					<button
 						type="button"
+						aria-label="Pilih folder pantauan"
 						onclick={() => void pickFolder('watch')}
-						class="rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-700"
+						class="rounded-md border border-line-strong bg-surface px-2.5 py-1 text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
 					>
 						<FolderOpen class="h-3.5 w-3.5" />
 					</button>
@@ -140,18 +139,19 @@
 			</div>
 
 			<div class="space-y-1">
-				<span class="text-[11px] text-zinc-400">Folder Output (Opsional)</span>
+				<span class="text-[11px] font-medium text-ink-secondary">Folder Output (Opsional)</span>
 				<div class="flex gap-1.5">
 					<input
 						type="text"
 						bind:value={outputDir}
 						placeholder="Kosong = sama dengan input"
-						class="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 font-mono text-[11px] text-zinc-100 focus:border-emerald-500 focus:outline-none"
+						class="min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-[11px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
 					/>
 					<button
 						type="button"
+						aria-label="Pilih folder output"
 						onclick={() => void pickFolder('output')}
-						class="rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-700"
+						class="rounded-md border border-line-strong bg-surface px-2.5 py-1 text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
 					>
 						<FolderOpen class="h-3.5 w-3.5" />
 					</button>
@@ -161,10 +161,10 @@
 
 		<div class="flex flex-wrap items-end gap-3">
 			<label class="min-w-48 flex-1 space-y-1">
-				<span class="text-[11px] text-zinc-400">Preset Konversi</span>
+				<span class="text-[11px] font-medium text-ink-secondary">Preset Konversi</span>
 				<select
 					bind:value={selectedPresetId}
-					class="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+					class="w-full rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
 				>
 					{#each presets as preset}
 						<option value={preset.id}>{preset.name}</option>
@@ -173,20 +173,20 @@
 			</label>
 
 			<label class="w-32 space-y-1">
-				<span class="text-[11px] text-zinc-400">Debounce (ms)</span>
+				<span class="text-[11px] font-medium text-ink-secondary">Debounce (ms)</span>
 				<input
 					type="number"
 					min="300"
 					max="5000"
 					step="100"
 					bind:value={debounceMs}
-					class="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+					class="w-full rounded-md border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink tabular-nums focus:border-accent focus:outline-none"
 				/>
 			</label>
 
 			<button
 				type="submit"
-				class="inline-flex items-center gap-1.5 rounded border border-emerald-500/40 bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-zinc-950 hover:bg-emerald-500"
+				class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-xs font-medium text-accent-ink transition-colors hover:bg-accent-hover"
 			>
 				<FolderSync class="h-3.5 w-3.5" />
 				Aktifkan Watcher
@@ -196,7 +196,9 @@
 
 	<!-- Active & Saved Watch Rules -->
 	{#if watchRules.length === 0}
-		<div class="rounded border border-dashed border-zinc-800 px-3 py-4 text-center text-[11px] text-zinc-500">
+		<div
+			class="rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-xs text-ink-muted"
+		>
 			Belum ada Watch Folder aktif.
 		</div>
 	{:else}
@@ -204,16 +206,16 @@
 			{#each watchRules as rule (rule.id)}
 				{@const running = isRuleRunning(rule.id)}
 				<div
-					class="flex items-center justify-between gap-2 rounded border border-zinc-800 bg-zinc-950/70 px-3 py-2 text-xs"
+					class="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-xs"
 				>
 					<div class="min-w-0">
 						<div class="flex items-center gap-2">
 							<span
-								class="h-2 w-2 shrink-0 rounded-full {running ? 'bg-emerald-400' : 'bg-zinc-600'}"
+								class="h-2 w-2 shrink-0 rounded-full {running ? 'bg-success' : 'bg-line-strong'}"
 							></span>
-							<span class="truncate font-mono text-[11px] text-zinc-100">{rule.folderPath}</span>
+							<span class="truncate font-mono text-[11px] text-ink">{rule.folderPath}</span>
 						</div>
-						<div class="mt-0.5 font-mono text-[10px] text-zinc-500">
+						<div class="mt-0.5 font-mono text-[10px] text-ink-muted">
 							{rule.category} → {rule.targetFormat.toUpperCase()} · debounce {rule.debounceMs}ms
 							{#if rule.outputDir}
 								· out: {rule.outputDir}
@@ -226,13 +228,13 @@
 							type="button"
 							onclick={() => void onToggleRule(rule.id, !rule.enabled)}
 							aria-label={rule.enabled ? 'Jeda watcher' : 'Mulai watcher'}
-							class="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-[10px] text-zinc-200 hover:bg-zinc-800"
+							class="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2 py-1 text-[10px] font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink"
 						>
 							{#if rule.enabled}
-								<Pause class="h-3 w-3 text-amber-400" />
+								<Pause class="h-3 w-3 text-warn" />
 								Jeda
 							{:else}
-								<Play class="h-3 w-3 text-emerald-400" />
+								<Play class="h-3 w-3 text-success" />
 								Aktifkan
 							{/if}
 						</button>
@@ -240,7 +242,7 @@
 							type="button"
 							aria-label="Hapus watch rule"
 							onclick={() => void onRemoveRule(rule.id)}
-							class="rounded border border-zinc-800 bg-zinc-900 p-1 text-zinc-400 hover:text-red-400"
+							class="rounded-md border border-line bg-surface p-1 text-ink-muted hover:border-danger/40 hover:text-danger"
 						>
 							<Trash2 class="h-3 w-3" />
 						</button>
